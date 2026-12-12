@@ -509,7 +509,7 @@ Chaque bloc = une branche Git `bloc-XX`, une PR vers `main`, jamais supprimée.
 | Branches | Statut |
 |---|---|
 | `main` | Active — base de production |
-| `bloc-01` à `bloc-22`, `fix/*`, `chore/hygiene-depot` (PR #12 à #46, sauf #13) | Fusionnées en merge commit, branches conservées |
+| `bloc-01` à `bloc-22`, `fix/*`, `chore/hygiene-depot` (PR #12 à #47, sauf #13) | Fusionnées en merge commit, branches conservées |
 | `branch/bloc-06-decisions` (PR #13) | Fermée sans fusion : le bloc 06 est arrivé dans `main` avec le bloc 07 (commit `83bac52`) ; branche conservée |
 
 Aucune PR n'est ouverte : la version remise est l'étiquette `v1.0.0` de `main`. Une branche « empilée » partait d'une branche pas encore fusionnée ; elles ont été fusionnées dans l'ordre #43, #45, #44, #46.
