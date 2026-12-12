@@ -388,3 +388,11 @@ test (comment on s'assure qu'il ne revient pas) → leçon.
   - chaîne audio → Whisper → Gemini → courriel : terminée en 65 s.
   Sous Windows : `start.ps1 -InstallOnly` recrée le conteneur avec le nouveau contrôle, sans perte de données.
 - **Leçon** : un délai d'attente fixe est une hypothèse sur la machine de l'utilisateur. Il faut tester sur une machine lente, et un « prêt » doit vérifier ce dont la suite a réellement besoin (ici, la base, pas seulement le serveur).
+
+### BUG-47 — Tests de santé dépendants du .env du poste
+- **Bloc** : 18
+- **Symptôme** : deux tests de `tests/unit/health.test.js` échouaient sur un poste dont le `.env` contient `MAILBOX_URL` : `mailbox` valait `http://localhost:8025` au lieu de `null`. Les exécutions précédentes réussissaient, parce que le `.env` utilisé ne contenait pas encore cette variable.
+- **Cause** : ces deux tests fixaient `GEMINI_API_KEY` et `SMTP_HOST`, mais pas `MAILBOX_URL`. Or l'installateur écrit maintenant cette variable par défaut (boîte de test Mailpit). Sur toute nouvelle installation, `npm test` aurait donc échoué.
+- **Correction** : les deux tests suppriment `MAILBOX_URL` avant l'appel. La valeur d'origine est rétablie après chaque test.
+- **Test** : `npm test` réussit avec `MAILBOX_URL` défini dans `.env` et avec `MAILBOX_URL` vide (263 tests).
+- **Leçon** : un test unitaire doit fixer **toutes** les variables d'environnement qu'il lit. Sinon, il vérifie la configuration du poste, pas le code.

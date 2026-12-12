@@ -18,6 +18,7 @@ describe('GET /api/health', () => {
   test('indique l\'IA active et le SMTP configuré, sans exposer les valeurs', async () => {
     process.env.GEMINI_API_KEY = 'AIza-cle-secrete-de-test';
     process.env.SMTP_HOST = 'smtp.exemple.com';
+    delete process.env.MAILBOX_URL; // ne pas dépendre du .env du poste (l'installateur l'écrit)
 
     const res = await request(app).get('/api/health');
 
@@ -30,6 +31,7 @@ describe('GET /api/health', () => {
   test('sans clé ni SMTP : IA non configurée et courriels en mode console', async () => {
     delete process.env.GEMINI_API_KEY;
     delete process.env.SMTP_HOST;
+    delete process.env.MAILBOX_URL;
 
     const res = await request(app).get('/api/health');
 
