@@ -1,3 +1,5 @@
+> **Document historique (début du projet), remplacé.** L'installation et le démarrage sont maintenant automatisés : voir la section « Installation et démarrage » du [README](../README.md) (`Demarrer.bat` / `start.ps1` sous Windows, `./start.sh` sous Linux).
+
 # Guide de setup — Environnement de développement Veridian
 ## Compatible Windows 10/11 et Ubuntu 22.04/24.04
 ## Ce Guide n'est pas complet pour le moment et il est non fonctionnel t'en que le projet ne sera pas commencer en DEV

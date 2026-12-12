@@ -1,3 +1,5 @@
+> **Document historique (début du projet), remplacé.** L'installation et le démarrage sont maintenant automatisés : voir la section « Installation et démarrage » du [README](../../README.md) (`Demarrer.bat` / `start.ps1` sous Windows, `./start.sh` sous Linux).
+
 # Démarrage de Veridian — Après redémarrage
 
 ## Ordre obligatoire — respecter la séquence
