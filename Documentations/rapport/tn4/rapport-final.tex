@@ -1,0 +1,594 @@
+% Rapport final (TN4) — Veridian — INF1430 Projet de fin d'études
+% Compilation : pdflatex rapport-final.tex (deux fois, pour la table des matières)
+\documentclass[12pt, a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage[top=2.5cm, bottom=2.5cm, left=3cm, right=2.5cm]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{xurl}
+\usepackage[hidelinks, pdftitle={TN4 - Rapport final - Veridian}, pdfauthor={Francis Côté}]{hyperref}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{xltabular}
+\usepackage{enumitem}
+\usepackage{array}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{tcolorbox}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage[labelfont=bf, font=small]{caption}
+
+\graphicspath{{../figures/}{../../uml/}}
+\setlist{itemsep=2pt, topsep=4pt}
+
+\setlength{\headheight}{14pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small INF1430 — Projet de fin d'études}
+\fancyhead[R]{\small Francis Côté}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\definecolor{codebg}{RGB}{245,245,245}
+\definecolor{codeframe}{RGB}{200,200,200}
+\lstdefinestyle{veridian}{
+  backgroundcolor=\color{codebg}, frame=single, rulecolor=\color{codeframe},
+  basicstyle=\ttfamily\footnotesize, breaklines=true, showstringspaces=false,
+  columns=fullflexible, keepspaces=true, upquote=true,
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1 {à}{{\`a}}1 {ç}{{\c c}}1 {É}{{\'E}}1 {—}{{---}}1 {«}{{\guillemotleft}}1 {»}{{\guillemotright}}1 {’}{{'}}1 {î}{{\^i}}1 {ô}{{\^o}}1 {ù}{{\`u}}1 {â}{{\^a}}1 {û}{{\^u}}1 {ï}{{\"i}}1,
+}
+\lstset{style=veridian}
+
+\newtcolorbox{infobox}[1][]{colback=blue!5!white, colframe=blue!40!white, fonttitle=\bfseries, title=#1, left=6pt, right=6pt, top=4pt, bottom=4pt}
+\newtcolorbox{okbox}[1][]{colback=green!6!white, colframe=green!45!black, fonttitle=\bfseries, title=#1, left=6pt, right=6pt, top=4pt, bottom=4pt}
+\newtcolorbox{warnbox}[1][]{colback=orange!8!white, colframe=orange!60!white, fonttitle=\bfseries, title=#1, left=6pt, right=6pt, top=4pt, bottom=4pt}
+
+% Capture d'écran encadrée : \capture{fichier}{largeur}{légende}{étiquette}
+\newcommand{\capture}[4]{%
+  \begin{figure}[H]\centering
+    \fbox{\includegraphics[width=#2\textwidth]{#1}}
+    \caption{#3}\label{#4}
+  \end{figure}}
+% Diagramme UML : \diagramme{fichier}{hauteur max}{légende}{étiquette}
+\newcommand{\diagramme}[4]{%
+  \begin{figure}[H]\centering
+    \includegraphics[width=\textwidth, height=#2\textheight, keepaspectratio]{#1}
+    \caption{#3}\label{#4}
+  \end{figure}}
+
+\begin{document}
+
+% ======================================================================
+\begin{titlepage}
+  \centering
+  \vspace*{2cm}
+  {\Large \textbf{Université TÉLUQ}}\\[0.5cm]
+  {\large INF1430 — Projet de fin d'études}\\[3cm]
+  \rule{\linewidth}{0.5pt}\\[0.4cm]
+  {\LARGE \textbf{Travail noté 4}}\\[0.3cm]
+  {\Large \textit{Rapport final — Veridian}}\\[0.2cm]
+  {\large mémoire décisionnelle des réunions, alimentée par l'IA}\\[0.3cm]
+  \rule{\linewidth}{0.5pt}\\[3cm]
+  \begin{tabular}{rl}
+    \textbf{Étudiant :}        & Francis Côté \\[0.3cm]
+    \textbf{Cours :}           & INF1430 — Projet de fin d'études \\[0.3cm]
+    \textbf{Institution :}     & Université TÉLUQ \\[0.3cm]
+    \textbf{Dépôt :}           & \url{https://github.com/frankydoody/Veridian} \\[0.3cm]
+    \textbf{Produit remis :}   & étiquette (release) \texttt{v1.0.0} du dépôt \\[0.3cm]
+  \end{tabular}
+  \vfill
+  {\small Rapport rédigé et versionné dans le dépôt : \texttt{Documentations/rapport/tn4/}}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ======================================================================
+\section{Introduction}
+
+Veridian est une application web qui garde la mémoire des réunions d'une équipe. On enregistre une réunion (ou on téléverse un fichier, ou on colle une transcription) ; l'application transcrit l'audio sur le poste avec Whisper, puis Gemini en tire les projets concernés, les décisions, les tâches de chaque personne avec une échéance, les contradictions avec les décisions passées et les risques. Chaque personne reçoit ensuite par courriel la liste de ses tâches, et l'organisateur reçoit un résumé. Tout reste consultable : tableau de bord, « Mes tâches », calendrier, page des décisions, export PDF, et une « Mémoire IA » qui répond en langage naturel en citant ses sources.
+
+Ce rapport final (TN4) accompagne la remise du produit (TN3), qui est l'étiquette \texttt{v1.0.0} du dépôt. Il présente le problème et les objectifs (section~\ref{sec:contexte}), la méthode suivie (section~\ref{sec:methode}), la solution livrée avec ses captures d'écran et sa modélisation UML (section~\ref{sec:solution}), les résultats mesurés (section~\ref{sec:resultats}), les difficultés (section~\ref{sec:difficultes}), puis un retour réflexif sur le processus (section~\ref{sec:reflexion}) : ce qui a bien fonctionné, ce qui a été ajusté en cours de route et ce que la méthode a apporté au projet. Les annexes décrivent la remise et la façon d'installer et d'essayer l'application.
+
+\begin{infobox}[Le projet en chiffres]
+  22 blocs livrés par \textit{pull requests} (14 prévus au plan initial) ;
+  389 tests automatisés (353 côté serveur, 36 côté interface), couverture des lignes du serveur de 92,9\,\% ;
+  14 tables, 10 migrations, 45 routes d'API ;
+  installation automatique sous Windows et Linux, vérifiée sur un Ubuntu vierge ;
+  47 problèmes documentés dans le journal des bugs, chacun avec sa cause, son test et sa leçon.
+\end{infobox}
+
+% ======================================================================
+\section{Contexte et problématique}\label{sec:contexte}
+
+\subsection{Problématique}
+
+Dans une équipe, les décisions se prennent en réunion, mais elles sont rarement consignées de façon structurée. Les comptes rendus, quand ils existent, sont partiels et peu consultés. Le plan de projet (TN1) relevait trois conséquences :
+\begin{enumerate}
+  \item \textbf{Pas de traçabilité} : on ne retrouve plus pourquoi une décision a été prise, ni qui en était responsable.
+  \item \textbf{Perte de mémoire} : le savoir des réunions disparaît avec le temps ou avec le départ d'une personne.
+  \item \textbf{Contradictions détectées trop tard} : une réunion contredit une décision antérieure sans que personne ne s'en rende compte, jusqu'à ce que le problème apparaisse.
+\end{enumerate}
+
+En cours de route, un quatrième problème est devenu central : même quand une décision est claire, les \textbf{tâches} qui en découlent (qui fait quoi, pour quand) se perdent si personne ne les note et ne les transmet. La version finale traite donc la réunion de bout en bout, jusqu'au courriel envoyé à chaque personne.
+
+\subsection{Objectifs et atteinte}
+
+Le tableau~\ref{tab:objectifs} reprend les huit objectifs du plan initial et indique où les vérifier dans le produit.
+
+{\small
+\begin{xltabular}{\textwidth}{@{}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{1.6cm}X@{}}
+\caption{Objectifs du plan initial (TN1) et état final}\label{tab:objectifs}\\
+\toprule
+\textbf{Objectif (TN1)} & \textbf{État} & \textbf{Où le voir} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Objectif (TN1)} & \textbf{État} & \textbf{Où le voir} \\
+\midrule
+\endhead
+1. Enregistrer l'audio dans le navigateur, sans installation côté client & Atteint & Onglet « Enregistrer » d'une réunion (pause, niveau du micro, écoute de contrôle) ; aussi téléversement d'un fichier et transcription collée \\
+2. Transcrire avec Whisper exécuté localement & Atteint & Transcription en arrière-plan (réponse 202, état suivi en direct) ; le silence n'est pas « transcrit » en phrase inventée \\
+3. Extraire les décisions en JSON normalisé avec Gemini & Dépassé & L'analyse extrait aussi les projets (existants ou nouveaux), les tâches par acteur avec échéance, et les risques \\
+4. Mémoire vectorielle consultable par recherche sémantique (RAG) & Atteint & pgvector, embeddings de 768 dimensions, index HNSW ; transcriptions et décisions indexées \\
+5. Détecter les contradictions avec l'historique & Atteint & Alertes de contradiction sur la page de la réunion et la page Décisions, à résoudre \\
+6. Chat en langage naturel sur la mémoire & Atteint & Page « Mémoire IA » : réponse avec sources citées et score de similarité, conversations conservées \\
+7. Rapports PDF exportables & Atteint (par projet) & Bouton « Exporter en PDF » de la page Décisions. L'export par réunion n'a pas été fait : le PDF de projet couvre ses réunions \\
+8. Interface React pour gérer projets, réunions et décisions & Atteint & 12 pages, dont le calendrier, « Mes tâches » et la gestion des membres d'un projet \\
+\bottomrule
+\end{xltabular}}
+
+\subsection{Contexte du cours}
+
+Le projet est réalisé seul, dans le cadre du cours INF1430 (projet de fin d'études, 6 crédits). Le cours évalue le produit final sur le dépôt lui-même : le produit fonctionnel, mais aussi son historique de développement, la qualité du code et celle des \textit{pull requests}. Le dépôt est public depuis le début ; aucune clé ni donnée sensible n'y figure. Le fichier \texttt{.env} de la remise, qui contient la clé Gemini, est transmis à part (annexe~\ref{ann:remise}).
+
+Les contraintes du plan initial ont été respectées : outils gratuits ou libres (Gemini au palier gratuit, Whisper local, PostgreSQL, Docker), et fonctionnement identique sous Windows et sous Ubuntu.
+
+\subsection{Importance}
+
+Les réunions coûtent cher en temps, et leur résultat se perd souvent dès la fin de la réunion. Un outil qui produit automatiquement la liste « qui fait quoi, pour quand », la transmet à chacun et signale qu'une décision en contredit une autre répond à un besoin concret de toute équipe de projet. Le choix d'une transcription locale (Whisper sur le poste) limite aussi ce qui sort de l'organisation : seul le texte est envoyé à Gemini pour l'analyse, jamais l'audio.
+
+% ======================================================================
+\section{Méthode de développement}\label{sec:methode}
+
+\subsection{Approche générale : Scrum adapté à un développeur seul}
+
+J'ai suivi la méthode annoncée au plan : un Scrum adapté à une seule personne, où chaque itération correspond à un \textbf{bloc} fonctionnel, livrable seul. Un bloc a toujours le même cycle :
+\begin{enumerate}
+  \item une \textit{issue} GitHub décrit le bloc ;
+  \item une branche dédiée est créée depuis \texttt{main} ;
+  \item le bloc est développé jusqu'à un état fonctionnel et testé ;
+  \item une \textit{pull request} documentée est ouverte vers \texttt{main} : ce qui change, pourquoi, comment c'est testé, ce qui reste ;
+  \item la PR est fusionnée par \textit{merge commit} (jamais \textit{squash} ni \textit{rebase}), et la branche est conservée.
+\end{enumerate}
+\texttt{main} reste ainsi déployable à tout moment, et l'historique montre bloc par bloc comment le produit a été construit.
+
+\subsection{Planification et suivi}
+
+Le travail a été découpé en blocs dès le TN1 (14 blocs), puis le découpage a évolué (18 blocs au TN2, 22 à la fin, voir section~\ref{sec:ajustements}). Chaque bloc du plan a son \textit{issue} (\#1 à \#23). Les PR (\#12 à \#46) portent le travail lui-même : 22 avaient été fusionnées dans \texttt{main} avant la finalisation, et les PR \#43 à \#46 (boîte courriel de test, deux corrections, documents de remise) complètent la version remise. Le README tient à jour le tableau des blocs et leur état, ainsi que l'état des branches et l'ordre de fusion des branches empilées.
+
+\subsection{Conventions}
+
+\begin{itemize}
+  \item \textbf{Commits} : convention \texttt{type(portée): sujet} en français (\texttt{feat}, \texttt{fix}, \texttt{docs}, \texttt{test}, \texttt{chore}, \texttt{refactor}). Les fichiers sont ajoutés un par un (jamais \texttt{git add -A}), pour ne jamais committer un secret ou un fichier local par erreur.
+  \item \textbf{Code} : architecture en couches (routes, contrôleurs, services, modèles), requêtes SQL paramétrées, suppression logique (\texttt{is\_active}) plutôt que \texttt{DELETE}, transactions pour toute écriture sur plusieurs tables.
+  \item \textbf{Journal des bugs} (\nolinkurl{Documentations/rapport/journal_bugs.md}) : chaque problème non trivial y est consigné avec son symptôme, sa cause, sa correction, le test qui le couvre et la leçon à retenir. Il compte 47 entrées.
+  \item \textbf{Guide de développement} (\nolinkurl{Documentations/rapport/guide_developpement.md}) : explications détaillées du code, bloc par bloc, pour pouvoir reprendre le projet.
+\end{itemize}
+
+\subsection{Tests et qualité}
+
+La stratégie de test s'est construite en trois niveaux :
+\begin{itemize}
+  \item \textbf{Tests unitaires} (Jest, 263 tests) : la base de données et l'IA sont simulées ; ils couvrent la logique des contrôleurs, des services et des cas limites.
+  \item \textbf{Tests d'API} (Jest et supertest, 90 tests) : les vraies routes HTTP sur une vraie base PostgreSQL de test, \texttt{veridian\_test}, recréée à chaque exécution. Seule l'IA est simulée. Ils vérifient notamment le contrôle d'accès (un non-membre reçoit 404 partout), la chaîne d'analyse complète, la mémoire vectorielle, le chat et le PDF. Un garde-fou refuse d'exécuter ces tests sur une base dont le nom ne finit pas par \texttt{\_test}.
+  \item \textbf{Vérifications de bout en bout} : scénarios d'intégration (\texttt{tests/integration}, dont un avec le vrai Whisper), parcours dans un vrai navigateur, et installation sur une machine vierge.
+\end{itemize}
+Côté interface, 36 tests portent sur les fonctions pures (avec le testeur intégré à Node), et la construction (\texttt{npm run build}) est vérifiée avant chaque PR.
+
+\subsection{Outils}
+
+Visual Studio Code, Git et GitHub (\textit{issues}, PR, CLI \texttt{gh}), Docker Desktop (Windows) et Docker Engine (Ubuntu), PostgreSQL 16 avec pgvector, Node.js, Python (Whisper), Postman et \texttt{curl} pour les essais d'API, Mailpit comme boîte courriel de test, Playwright pour les parcours et les captures dans le navigateur, LaTeX (TikZ) pour les rapports et les diagrammes UML.
+
+% ======================================================================
+\section{Solution livrée}\label{sec:solution}
+
+\subsection{Parcours de l'utilisateur}
+
+Les captures suivantes ont été prises sur l'application finale, avec les données de test fictives (comptes \texttt{@example.com}). La réunion de la figure~\ref{fig:audio} a été traitée en direct : un fichier audio de 57 secondes a été téléversé, puis transcrit par Whisper et analysé par Gemini, sans aucune donnée préparée.
+
+\subsubsection{Connexion et tableau de bord}
+
+\capture{01-connexion.png}{0.62}{Connexion (l'inscription est sur la page voisine)}{fig:connexion}
+\capture{03-tableau-de-bord.png}{0.92}{Tableau de bord : compteurs réels, tâches en retard, réunions récentes et à venir}{fig:dashboard}
+
+L'en-tête affiche l'état réel des services : « IA configurée » et le lien « Boîte courriel de test », qui ouvre la boîte Mailpit filtrée sur l'adresse de l'utilisateur connecté.
+
+\subsubsection{Projets, membres et réunions}
+
+\capture{05-projet-membres.png}{0.92}{Page d'un projet : membres (qui peuvent recevoir des tâches) et réunions}{fig:projet}
+\capture{07-formulaire-reunion.png}{0.92}{Création d'une réunion, avec une date prévue (visible au calendrier)}{fig:form-reunion}
+
+\subsubsection{Enregistrer et traiter une réunion}
+
+Une réunion s'ajoute de trois façons : enregistrement dans le navigateur, téléversement d'un fichier audio ou transcription collée. L'envoi répond immédiatement ; Whisper puis l'analyse tournent en arrière-plan, et la page suit l'état en direct. On peut quitter la page et revenir.
+
+\capture{08-enregistrement-en-cours.png}{0.92}{Enregistrement dans le navigateur : durée, niveau du micro, pause}{fig:enregistrement}
+\capture{08b-transcription-en-cours.png}{0.92}{Transcription en cours (Whisper, sur le poste)}{fig:transcription}
+\capture{08c-analyse-en-cours.png}{0.92}{Analyse en cours (Gemini) : projets, décisions, tâches, acteurs et dates}{fig:analyse-cours}
+
+\subsubsection{Résultat de l'analyse}
+
+\capture{11-reunion-audio-analysee.png}{0.80}{Réunion traitée de bout en bout à partir d'un fichier audio : transcription, décision, tâches par acteur avec échéance, contradiction détectée, risques et courriels envoyés}{fig:audio}
+
+La figure~\ref{fig:audio} montre un comportement intéressant. Whisper a entendu « mode orline », mais Gemini a correctement compris la décision comme « retirer le mode \textbf{hors ligne} ». L'analyse a aussi relevé que cette décision contredit une décision d'une réunion précédente (des notifications push dès la première version, qui exigent une connexion), et signalé la surcharge de Marie, qui reçoit quatre tâches consécutives.
+
+\capture{09-reunion-analyse-complete.png}{0.80}{Réunion dont l'analyse a créé un nouveau projet (« Boutique en ligne »), en plus d'en réutiliser un existant}{fig:nouveau-projet}
+
+\subsubsection{Tâches, calendrier, décisions}
+
+\capture{12-mes-taches.png}{0.92}{« Mes tâches » : filtres, tri par échéance, retards signalés}{fig:taches}
+\capture{13-calendrier.png}{0.92}{Calendrier : réunions et échéances de tâches, filtre par projet}{fig:calendrier}
+\capture{14-decisions-alertes.png}{0.80}{Décisions d'un projet et alertes de contradiction à résoudre}{fig:decisions}
+
+\subsubsection{Courriels aux acteurs}
+
+Sans serveur SMTP réel, l'installation configure Mailpit, une boîte courriel de test locale lancée par Docker : les courriels sont réellement envoyés en SMTP, mais ne quittent jamais le poste. Chaque utilisateur ouvre sa propre boîte depuis l'en-tête de l'application.
+
+\capture{16-mailpit-courriel-taches.png}{0.88}{Courriel reçu par une actrice : ses tâches, avec projet, priorité et échéance}{fig:courriel}
+
+\subsubsection{Mémoire IA et export PDF}
+
+\capture{17-memoire-ia.png}{0.88}{Mémoire IA : réponse en langage naturel, avec les réunions sources et leur score de similarité}{fig:memoire}
+
+La réponse de la figure~\ref{fig:memoire} reconstitue l'historique d'une décision sur trois réunions (priorité au mode hors ligne, puis retrait pour respecter l'échéance) et liste qui doit faire quoi, en citant chaque source.
+
+\capture{18-export-pdf-page1.png}{0.55}{Première page du rapport PDF d'un projet (les décisions contredites sont barrées)}{fig:pdf}
+
+\subsection{Architecture et choix technologiques}
+
+L'application suit une architecture client-serveur en couches. Le tableau~\ref{tab:techno} résume les choix et leur raison.
+
+{\small
+\begin{xltabular}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.8cm}>{\raggedright\arraybackslash}p{4.2cm}X@{}}
+\caption{Technologies retenues}\label{tab:techno}\\
+\toprule
+\textbf{Couche} & \textbf{Technologie} & \textbf{Raison du choix} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Couche} & \textbf{Technologie} & \textbf{Raison du choix} \\
+\midrule
+\endhead
+Interface & React 19, React Router 7, Vite 8 & Composants réutilisables, rechargement instantané, proxy \texttt{/api} vers le serveur en développement \\
+Serveur & Node.js, Express 5 & Même langage que l'interface ; bon support de l'asynchrone pour les appels d'IA et les traitements en arrière-plan \\
+Base de données & PostgreSQL 16 + pgvector & Relationnel robuste ; la recherche vectorielle reste dans la même base (index HNSW), sans service externe \\
+Transcription & Whisper (modèle \textit{small}, processeur) & Gratuit, local (l'audio ne quitte pas le poste), bon en français \\
+Analyse et mémoire & Gemini (\texttt{gemini-3.5-flash}, embeddings \texttt{gemini-embedding-001}, 768 dim.) & Palier gratuit, sorties JSON structurées ; secours sur les alias \texttt{gemini-flash-latest} et \texttt{gemini-flash-lite-latest} \\
+Courriels & nodemailer ; Mailpit (Docker) par défaut & Fonctionne sans compte courriel réel ; un vrai serveur SMTP se configure dans \texttt{.env} \\
+PDF & PDFKit & Génération côté serveur, sans navigateur \\
+Sécurité & JWT (HS256 imposé), bcryptjs, helmet, limite de débit & Session sans état ; en-têtes de sécurité ; protection de la connexion contre les essais répétés \\
+Tests & Jest 30, supertest & Modules ES ; tests d'API sur une vraie base de test \\
+Installation & Docker Compose ; \texttt{start.ps1} (Windows), \texttt{start.sh} (Linux) & Une seule commande installe, prépare, vérifie et démarre tout \\
+\bottomrule
+\end{xltabular}}
+
+\subsection{Modélisation UML}
+
+Les diagrammes ont été refaits à partir du code et du schéma final : ceux du TN2 décrivaient l'état de mi-parcours (10 tables, plusieurs cas d'utilisation encore planifiés). Leurs sources TikZ sont versionnées dans \texttt{Documentations/uml/}.
+
+\diagramme{01-cas-utilisation.pdf}{0.62}{Cas d'utilisation}{fig:uml-cu}
+
+La figure~\ref{fig:uml-cu} sépare ce que fait l'utilisateur (à gauche) du traitement automatique d'une réunion (à droite), qui s'enchaîne par inclusions jusqu'à l'envoi des tâches aux acteurs.
+
+\diagramme{02-classes.pdf}{0.80}{Classes du domaine persistant (14 tables)}{fig:uml-classes}
+
+La réunion (\texttt{Meeting}) est au centre du modèle (figure~\ref{fig:uml-classes}) : elle porte deux états de traitement et produit la transcription, les décisions, les tâches, les extraits de mémoire, les risques et les courriels. Une alerte relie deux décisions : la nouvelle et celle qu'elle contredit.
+
+\diagramme{03-activite.pdf}{0.85}{Activité : traitement d'une réunion}{fig:uml-activite}
+\diagramme{04-etats.pdf}{0.62}{États du traitement d'une réunion}{fig:uml-etats}
+
+Le diagramme d'états (figure~\ref{fig:uml-etats}) traduit une décision importante du projet : un traitement long ne bloque jamais une requête HTTP, et son état est toujours enregistré en base \emph{avant} de rendre la main (voir BUG-22 et BUG-28 à la section~\ref{sec:difficultes}).
+
+\diagramme{05-sequence-pipeline.pdf}{0.62}{Séquence : de l'envoi audio aux courriels}{fig:uml-sequence}
+\diagramme{06-composants.pdf}{0.62}{Composants}{fig:uml-composants}
+\diagramme{07-deploiement.pdf}{0.55}{Déploiement sur le poste de l'utilisateur}{fig:uml-deploiement}
+
+\subsection{Sécurité et confidentialité}
+
+\begin{itemize}
+  \item \textbf{Secrets} : aucune clé dans le dépôt public ; \texttt{.env} est ignoré par Git et n'est lisible que par son propriétaire sous Linux. Le serveur refuse de démarrer sans un secret JWT solide.
+  \item \textbf{Contrôle d'accès} : chaque requête est limitée aux projets dont l'utilisateur est membre. Un non-membre reçoit 404 (et non 403), pour ne pas révéler qu'une ressource existe. L'audio d'une réunion passe par une route protégée.
+  \item \textbf{Comptes} : mots de passe hachés (bcrypt), 8 caractères minimum, courriel unique sans tenir compte de la casse. La connexion ne révèle pas qu'un compte désactivé existe.
+  \item \textbf{Données} : l'audio reste sur le poste (Whisper local) ; seul le texte est transmis à Gemini. Avec Mailpit, aucun courriel ne quitte le poste.
+\end{itemize}
+
+\subsection{Installation et vérification}
+
+L'installation est une partie importante du produit : la personne qui évalue doit pouvoir le lancer sur sa propre machine. \texttt{Demarrer.bat} (Windows) ou \texttt{./start.sh} (Linux) installe ce qui manque (Node.js, Docker, ffmpeg, Whisper et son modèle), prépare le fichier \texttt{.env}, démarre PostgreSQL et Mailpit, applique le schéma et les migrations, puis lance les deux serveurs. Relancer le script est sans danger : rien n'est refait inutilement.
+
+Une vérification complète est intégrée (\texttt{npm run verifier}, \texttt{start.ps1 -Verifier} ou \texttt{./start.sh -{}-verifier}). Elle contrôle 12 points et donne, pour chaque problème, la marche à suivre :
+
+\begin{lstlisting}
+[OK]  Fichier .env : présent, secret JWT solide
+[OK]  Base de données : veridian_user@localhost:5432/veridian
+[OK]  Extension vector (pgvector) : version 1.0.0
+[OK]  Migrations : 10 appliquées (dernière : 015_courriel_unique_insensible_casse.sql)
+[OK]  Clé Gemini (analyse) : clé acceptée, modèle gemini-3.5-flash disponible
+[OK]  Gemini (mémoire, embeddings) : 768 dimensions
+[OK]  ffmpeg : ffmpeg
+[OK]  Whisper (transcription) : whisper, modèle small
+[OK]  Courriels (SMTP) : boîte de test locale Mailpit (127.0.0.1:1025)
+[OK]  Boîte courriel de test : http://localhost:8025
+[OK]  Port 3000 (backend) : libre
+[OK]  Port 5173 (frontend) : libre
+Tout est prêt.
+\end{lstlisting}
+\noindent Cette sortie a été obtenue sur un Ubuntu 24.04 vierge, avec le fichier \texttt{.env} de la remise (section~\ref{sec:install-ubuntu}).
+
+% ======================================================================
+\section{Résultats}\label{sec:resultats}
+
+\subsection{Du mi-parcours à la version finale}
+
+\begin{table}[H]
+\centering
+\caption{Métriques du dépôt au mi-parcours (TN2) et à la remise}\label{tab:metriques}
+\begin{tabularx}{\textwidth}{Xrr}
+\toprule
+\textbf{Indicateur} & \textbf{Mi-parcours} & \textbf{Remise} \\
+\midrule
+Blocs livrés (sur le plan en vigueur) & 9 / 18 & 22 / 22 \\
+\textit{Pull requests} fusionnées & 3 & 22 + 4 de finalisation \\
+Tables PostgreSQL & 10 & 14 \\
+Migrations versionnées & 3 & 10 \\
+Routes d'API (hors \texttt{/api/health}) & 26 & 45 \\
+Pages de l'interface & 7 & 12 \\
+Tests automatisés & 17 & 389 \\
+Couverture des lignes du serveur & non mesurée & 92,9\,\% \\
+Entrées du journal des bugs & — & 47 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+En volume, le serveur compte environ 5\,400 lignes de code applicatif (63 fichiers) et 4\,800 lignes de tests (46 fichiers) ; l'interface compte environ 5\,400 lignes (41 fichiers). Les scripts d'installation représentent 935 lignes (\texttt{start.ps1}) et 707 lignes (\texttt{start.sh}).
+
+\subsection{Tests et couverture}
+
+\begin{table}[H]
+\centering
+\caption{Résultats de la suite de tests de la version remise}\label{tab:tests}
+\begin{tabularx}{\textwidth}{Xr}
+\toprule
+\textbf{Mesure} & \textbf{Résultat} \\
+\midrule
+Serveur : tests unitaires et d'API (36 suites) & 353 réussis, 0 échec \\
+Interface : tests des fonctions pures & 36 réussis, 0 échec \\
+Couverture du serveur : lignes / instructions & 92,9\,\% / 91,5\,\% \\
+Couverture du serveur : fonctions / branches & 95,1\,\% / 80,3\,\% \\
+Construction de l'interface (\texttt{npm run build}) & réussie \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+La couverture des branches (80\,\%) est la plus basse : il reste surtout des chemins d'erreur rares (pannes de service, réponses mal formées de l'IA) testés par des cas représentatifs plutôt qu'un à un.
+
+\subsection{Mesures du traitement d'une réunion}
+
+Mesures faites avec le même enregistrement de 57 secondes (voix de synthèse française, une réunion de suivi de projet) :
+
+\begin{table}[H]
+\centering
+\caption{Durées mesurées de bout en bout (envoi jusqu'à l'analyse terminée)}\label{tab:durees}
+\begin{tabularx}{\textwidth}{Xr}
+\toprule
+\textbf{Environnement} & \textbf{Durée totale} \\
+\midrule
+Windows 11, Whisper \textit{small} sur processeur, Gemini & environ 2 minutes \\
+Ubuntu 24.04 (installation vierge), Whisper \textit{small} sur processeur, Gemini & 65 secondes \\
+Question à la Mémoire IA (recherche vectorielle et réponse de Gemini) & 12 secondes \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Dans les deux environnements, l'analyse a produit la même décision et les deux mêmes tâches, attribuées aux bonnes personnes avec une échéance. La transcription prend à peu près la durée de l'enregistrement : une réunion d'une heure demande donc de l'ordre d'une heure de traitement sur un poste sans carte graphique. C'est la raison du traitement en arrière-plan.
+
+\subsection{Installation sur un Ubuntu vierge}\label{sec:install-ubuntu}
+
+Pour vérifier que le produit s'installe ailleurs que sur mon poste, j'ai créé une distribution Ubuntu 24.04 vierge (WSL), qui ne contenait que \texttt{git}, \texttt{curl} et \texttt{python3}, installée sur un disque dur lent (5\,400 tr/min). Le dépôt a été cloné, puis \texttt{./start.sh} lancé sans autre préparation.
+
+\begin{itemize}
+  \item Le script a tout installé (Node.js, Docker, ffmpeg, Whisper et son modèle, dépendances npm), puis il s'est arrêté : la base n'était « pas prête » après 90 secondes. Sur ce disque, la toute première initialisation de PostgreSQL a duré plus de 3 minutes. Ce test a révélé deux faiblesses, corrigées (BUG-46).
+  \item Après correction : installation complète réussie en 486 secondes, vérification 12 sur 12 avec le \texttt{.env} de la remise, et traitement d'une réunion audio de bout en bout (Whisper, Gemini, courriel dans Mailpit) en 65 secondes.
+  \item Le script relancé sur la machine déjà installée réussit sans rien refaire (idempotence) ; sous Windows, \texttt{start.ps1} a été vérifié de la même façon.
+\end{itemize}
+
+\subsection{Limites connues}
+
+\begin{itemize}
+  \item \textbf{Application locale} : Veridian s'installe et s'utilise sur un poste. Il n'y a pas de déploiement en ligne partagé par une équipe ; les comptes sont ceux de la base locale.
+  \item \textbf{Durée de transcription} : proportionnelle à la durée de la réunion sur processeur. Le modèle \textit{base}, plus rapide, se choisit dans \texttt{.env}, au prix d'une précision moindre.
+  \item \textbf{Locuteurs} : Whisper ne distingue pas qui parle. L'analyse s'appuie sur les noms prononcés (« Marie va corriger… ») ; une transcription collée avec les noms des intervenants donne les meilleurs résultats.
+  \item \textbf{Dépendance à Gemini} : l'analyse et la mémoire exigent une clé valide et du quota. Sans clé, l'application fonctionne mais n'analyse pas ; les erreurs de Gemini sont traduites en messages clairs.
+  \item \textbf{Export PDF par réunion} : non réalisé (le PDF couvre un projet et ses réunions).
+\end{itemize}
+
+% ======================================================================
+\section{Difficultés et solutions}\label{sec:difficultes}
+
+Les principales difficultés sont venues du traitement long et asynchrone, des services externes et de l'installation sur d'autres machines. Toutes sont détaillées dans le journal des bugs ; le tableau~\ref{tab:difficultes} en retient les plus instructives.
+
+{\small
+\begin{xltabular}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.0cm}XX@{}}
+\caption{Principales difficultés et solutions}\label{tab:difficultes}\\
+\toprule
+\textbf{Difficulté} & \textbf{Description} & \textbf{Solution} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Difficulté} & \textbf{Description} & \textbf{Solution} \\
+\midrule
+\endhead
+Dimension des vecteurs (bloc 07) & Les embeddings d'une première intégration avaient 1\,536 dimensions, ceux de Gemini 768 : erreur de pgvector & Migration corrective, puis table de mémoire redéfinie (migration 007) \\
+Whisper pendant la requête (BUG-22) & L'envoi d'une longue réunion attendait toute la transcription, jusqu'au délai dépassé & Réponse 202 immédiate, traitement en arrière-plan, état en base suivi par la page ; au redémarrage, les traitements interrompus passent en erreur \\
+Silence « transcrit » (BUG-24) & Sur un enregistrement muet, Whisper invente une phrase (« Thank you. ») et l'analyse démarrait dessus & Transcription réduite à une phrase connue de ce type considérée vide ; message « aucune parole détectée, vérifiez le micro » \\
+Suivi qui s'arrêtait (BUG-28) & Condition de course : la page lisait « rien en cours » une fraction de seconde avant que l'analyse ne s'annonce & L'état « en cours » est écrit avant de rendre la main ; l'ordre des écritures est vérifié par un test \\
+Test sur la mauvaise base (BUG-33) & Un serveur de vérification a écrit dans la base de développement, car les ports étaient déjà occupés & Ports et base configurables, \texttt{-{}-strictPort} ; garde-fou sur le nom des bases de test \\
+Modèle Gemini fermé (BUG-40) & Google a retiré les modèles prévus aux \emph{nouveaux} comptes : un compte récent (celui d'un correcteur, par exemple) ne pouvait pas analyser & Modèle à jour et secours sur des alias tenus à jour par Google ; erreurs classées et expliquées en français \\
+Sortie de PowerShell (BUG-41) & En PowerShell, tout ce qu'une fonction écrit fait partie de sa valeur de retour : le code de la vérification était perdu & Code de sortie rangé dans une variable de script, sans \texttt{return} ni tube \\
+Mémoire périmée (BUG-45) & Après remplacement de l'enregistrement d'une réunion, la Mémoire IA citait encore la décision de l'ancienne analyse & Les extraits de mémoire des décisions remplacées sont désactivés dans la même transaction \\
+Disque lent (BUG-46) & Sur un Ubuntu vierge installé sur un disque lent, l'installation échouait à 90 s ; une initialisation interrompue laissait un serveur sans base, déclaré « prêt » & Contrôle de santé qui vérifie la base, période de démarrage de 300 s, attente de 6 minutes, message précis \\
+Test dépendant du poste (BUG-47) & Deux tests lisaient une variable du \texttt{.env} local ; ils auraient échoué sur toute nouvelle installation & Chaque test fixe toutes les variables qu'il lit \\
+\bottomrule
+\end{xltabular}}
+
+% ======================================================================
+\section{Retour réflexif sur le processus}\label{sec:reflexion}
+
+\subsection{Ce qui a bien fonctionné}
+
+\paragraph{Des blocs petits et livrables.} Découper le produit en blocs qui se terminent chacun par un état fonctionnel a été la meilleure décision du projet. À tout moment, \texttt{main} fonctionnait et pouvait être présentée. Quand le temps manquait, un bloc pouvait être repoussé sans casser le reste. C'était le but annoncé au plan (ajuster le périmètre sans tout remettre en cause), et cela s'est vérifié.
+
+\paragraph{La \textit{pull request} comme trace du raisonnement.} Écrire pour chaque PR ce qui change, pourquoi, comment c'est testé et ce qui reste m'a obligé à relire mon travail avant de le fusionner. Plusieurs défauts ont été trouvés à ce moment-là, en rédigeant la section « tests ». Les \textit{merge commits} gardent ensuite l'historique lisible : on voit bloc par bloc comment le produit a été construit.
+
+\paragraph{Le journal des bugs.} Consigner chaque problème avec sa cause et sa leçon a transformé les erreurs en règles. Par exemple, après BUG-22 (Whisper bloquait la requête), « une requête HTTP répond en quelques secondes ; le travail long part en arrière-plan avec un état consultable » est devenu un principe de conception appliqué à l'analyse, puis au suivi en direct (BUG-28). Le journal sert aussi de matière première à ce rapport : je n'ai pas eu à reconstituer de mémoire les difficultés rencontrées.
+
+\paragraph{Les tests d'API sur une vraie base.} Simuler seulement l'IA, et garder une vraie base PostgreSQL recréée à chaque exécution, a permis de tester ce qui casse réellement : le contrôle d'accès, les transactions, pgvector, le PDF. La couverture est passée de 17 tests au mi-parcours à 389, et chaque correction de bug a désormais son test.
+
+\paragraph{Tester dans des conditions réelles.} Les vérifications de la fin du projet ont été faites comme le ferait quelqu'un d'autre : un parcours complet dans un vrai navigateur, avec un vrai fichier audio, un \texttt{.env} propre et une machine vierge. Elles ont trouvé trois défauts que les 389 tests automatisés ne voyaient pas : la mémoire qui citait une décision remplacée (BUG-45), l'installation qui échouait sur un disque lent (BUG-46), et deux tests qui dépendaient du poste (BUG-47). C'est sans doute la leçon la plus utile du projet : une suite de tests verte prouve que le code fait ce que les tests vérifient, pas que le produit marche chez quelqu'un d'autre.
+
+\subsection{Ce qui a été ajusté en cours de route}\label{sec:ajustements}
+
+\paragraph{Le périmètre : de 14 à 22 blocs.} Le plan initial comptait 14 blocs. Au mi-parcours, l'interface avait été découpée plus finement (18 blocs) : un seul bloc « interface IA » était trop gros pour une PR lisible. Ensuite, en utilisant l'application sur de vraies réunions, j'ai constaté que la valeur n'était pas seulement dans les décisions extraites, mais dans la chaîne complète : la réunion devient une liste de tâches par personne, avec une échéance, transmise par courriel, avec les risques et les contradictions. J'ai donc ajouté une « extension du plan » de quatre blocs (19 à 22 : analyse complète et courriels, enregistrement dans le navigateur, résultats et « Mes tâches », jeu de données de scénario). Ce changement de cap est documenté dans le README plutôt que masqué dans la numérotation.
+
+\paragraph{L'architecture : passer à l'asynchrone.} Le TN2 décrivait un traitement synchrone : la transcription se faisait pendant la requête d'envoi. Les essais avec de vraies réunions ont montré que ce n'était pas viable (BUG-22). Le passage en arrière-plan a demandé de nouveaux états en base (migration 012), un suivi en direct dans l'interface et la reprise des traitements interrompus. Le diagramme d'états de ce rapport (figure~\ref{fig:uml-etats}) est la trace de ce changement.
+
+\paragraph{Les services externes.} Le plan prévoyait un mécanisme de secours entre modèles Gemini. Il a été utile, mais insuffisant : Google a retiré des modèles aux nouveaux comptes seulement (BUG-40), ce qui aurait empêché un correcteur d'analyser une réunion alors que tout fonctionnait sur mon compte. Les noms de modèles figés ont été remplacés par des alias tenus à jour, et chaque erreur est traduite en action à faire.
+
+\paragraph{Les courriels sans compte réel.} Envoyer de vrais courriels exige un compte SMTP, ce qu'un correcteur n'a pas forcément sous la main. J'ai d'abord prévu un mode « console » (courriels écrits dans le journal du serveur), puis j'ai ajouté en fin de projet une boîte courriel de test locale (Mailpit), installée et configurée automatiquement. On voit ainsi les vrais courriels, sans risque d'en envoyer à qui que ce soit.
+
+\paragraph{L'installation, devenue un livrable à part entière.} Au départ, l'installation était une liste de commandes dans le README. Comme le produit est évalué sur la machine de quelqu'un d'autre, elle est devenue deux scripts complets (Windows et Linux) avec une vérification intégrée. C'est une part du travail que j'avais nettement sous-estimée au plan.
+
+\paragraph{Les branches empilées.} Pour ne pas attendre chaque fusion, j'ai souvent commencé un bloc à partir du précédent, pas encore fusionné. Cela a gardé le rythme, mais a imposé un ordre de fusion strict, indiqué dans le README, et a rendu la numérotation des blocs non chronologique : le bloc 19 a été fusionné avant les blocs 12 à 18.
+
+\paragraph{Ce qui n'a pas suivi le même soin.} La rigueur a été plus grande sur les PR que sur les \textit{issues} : plusieurs \textit{issues} de blocs terminés sont restées ouvertes, et une ancienne PR du bloc 06 (\#13), arrivé dans \texttt{main} par un autre chemin, devait encore être fermée sans fusion au moment de la remise. Ce sont des oublis de suivi, pas des fonctionnalités manquantes, mais ils rendent l'historique moins lisible pour quelqu'un qui découvre le dépôt.
+
+\subsection{Ce que la méthode a apporté au projet}
+
+\begin{itemize}
+  \item \textbf{Un produit toujours présentable.} Comme chaque bloc laissait \texttt{main} fonctionnelle, le prototype du TN2 et la version finale sont simplement deux états de la même branche.
+  \item \textbf{Des changements de cap sans dégâts.} L'ajout des blocs 19 à 22 et le passage à l'asynchrone ont pu se faire sans réécrire ce qui existait, parce que les blocs précédents étaient fermés, testés et documentés.
+  \item \textbf{Une mémoire du projet.} PR, messages de commit, journal des bugs et guide de développement forment une documentation qui s'est écrite au fil du travail. Pour un projet qui porte justement sur la mémoire des décisions, c'est une cohérence appréciable : le dépôt garde la trace de \emph{pourquoi} chaque choix a été fait.
+  \item \textbf{Une qualité vérifiable.} Les tests exigés avant chaque PR, puis la couverture mesurée, permettent d'affirmer que le produit fonctionne en citant des résultats, plutôt qu'en le supposant.
+\end{itemize}
+
+\subsection{Ce que je ferais autrement}
+
+\begin{itemize}
+  \item Écrire les tests d'API dès les premiers blocs, plutôt qu'au bloc 17 : plusieurs bugs des blocs 12 à 16 (erreur 500 sur un identifiant mal formé, BUG-15 et BUG-34) auraient été trouvés plus tôt.
+  \item Tester l'installation sur une machine vierge dès la mi-parcours, et non à la fin.
+  \item Fermer chaque \textit{issue} dans la PR qui la termine (« Closes \#n »), pour que le suivi reste exact sans effort.
+  \item Éviter les branches empilées quand ce n'est pas nécessaire : elles imposent un ordre de fusion fragile.
+\end{itemize}
+
+\subsection{Compétences acquises}
+
+\begin{itemize}
+  \item Construire une application complète autour de modèles d'IA : transcription locale, sorties structurées validées, mémoire vectorielle (RAG), et une conception qui contient les erreurs du modèle (silence, mots mal entendus, service indisponible).
+  \item Concevoir des traitements longs et asynchrones fiables : états persistés, reprise après redémarrage, absence de condition de course.
+  \item Tester à plusieurs niveaux, avec une vraie base de test et des garde-fous qui protègent les données de développement.
+  \item Rendre un logiciel installable par quelqu'un d'autre, sous deux systèmes, avec un diagnostic qui dit quoi faire.
+  \item Mener un projet seul avec une discipline d'équipe : branches, PR documentées, historique lisible, journal des problèmes.
+\end{itemize}
+
+% ======================================================================
+\section{Conclusion}
+
+\subsection{Bilan}
+
+Veridian répond à la problématique de départ. Une réunion enregistrée devient, sans saisie manuelle, une liste de décisions et de tâches attribuées avec des échéances, transmises à chaque personne. Les contradictions avec l'historique sont signalées, et la mémoire du projet reste interrogeable en langage naturel. Les huit objectifs du plan sont atteints ou dépassés, à l'exception de l'export PDF par réunion. Le produit s'installe et se vérifie par une seule commande, sous Windows comme sous Linux, et il a été vérifié sur une machine vierge.
+
+Sur le plan du processus, la méthode par blocs et \textit{pull requests} a tenu jusqu'au bout. Elle a permis d'absorber un élargissement important du périmètre et un changement d'architecture, tout en gardant un historique qui explique le produit.
+
+\subsection{Perspectives}
+
+\begin{itemize}
+  \item Déploiement en ligne pour une équipe (serveur partagé, HTTPS, sauvegardes), avec une file de travaux pour les transcriptions.
+  \item Identification des locuteurs (diarisation), pour attribuer les propos et les tâches avec plus de certitude.
+  \item Transcription accélérée par carte graphique, ou modèle plus léger pour les longues réunions.
+  \item Export PDF par réunion et intégration aux agendas (création des réunions planifiées et des échéances).
+\end{itemize}
+
+% ======================================================================
+\appendix
+\section{Remise du produit final (TN3)}\label{ann:remise}
+
+Le produit final est remis sous la forme d'une étiquette et d'une \textit{release} GitHub, \texttt{v1.0.0}, posée sur \texttt{main} après la fusion des dernières PR. Elle contient le code, les scripts d'installation, la documentation (README, guide de développement, journal des bugs, diagrammes UML) et ce rapport. Le document \nolinkurl{Documentations/rapport/tn3/remise-produit-final.pdf} détaille la remise.
+
+Le fichier \texttt{.env} de la remise (clé Gemini, secret JWT, configuration Mailpit) n'est \textbf{pas} dans le dépôt, qui est public. Il est transmis à part. Il suffit de le placer dans \texttt{Projet/Backend/}, puis de lancer l'installation. La clé Gemini qu'il contient sera désactivée quelques mois après la fin du cours. On peut ensuite utiliser sa propre clé (Google AI Studio) dans ce même fichier.
+
+\section{Guide d'utilisation}\label{ann:guide}
+
+\subsection*{Installation (Windows 10/11)}
+\begin{enumerate}
+  \item Cloner le dépôt et placer le fichier \texttt{.env} reçu dans \texttt{Projet\textbackslash Backend\textbackslash}.
+  \item Double-cliquer sur \texttt{Demarrer.bat}. Le script installe ce qui manque (il peut demander de redémarrer Docker Desktop la première fois), prépare la base et ouvre l'application sur \url{http://localhost:5173}.
+  \item Facultatif : \texttt{.\textbackslash start.ps1 -DonneesTest} ajoute les données de test ; \texttt{.\textbackslash start.ps1 -Verifier} vérifie l'installation.
+\end{enumerate}
+
+\subsection*{Installation (Ubuntu 22.04 / 24.04)}
+\begin{lstlisting}
+git clone https://github.com/frankydoody/Veridian.git
+cd Veridian
+cp /chemin/vers/.env Projet/Backend/.env
+./start.sh                  # installe, prépare, vérifie et démarre
+./start.sh --donnees-test   # facultatif : comptes et projets fictifs
+./start.sh --verifier       # vérification complète (avec Gemini)
+\end{lstlisting}
+
+\subsection*{Comptes des données de test}
+Mot de passe de tous les comptes : \texttt{12345678}.
+\begin{itemize}
+  \item \texttt{admin@example.com} (administrateur) ;
+  \item \texttt{marie.tremblay@example.com} et \texttt{samuel.gagnon@example.com} (membres).
+\end{itemize}
+
+\subsection*{Scénario de démonstration (10 minutes)}
+\begin{enumerate}
+  \item Se connecter avec \texttt{admin@example.com} : tableau de bord, tâches en retard.
+  \item Ouvrir la réunion « Point budget et démonstration client » : décisions, tâches par acteur, contradiction avec une réunion précédente, risques, courriels.
+  \item Créer une réunion dans « Application mobile Atlas », puis coller une transcription (ou enregistrer quelques phrases) : suivre la transcription et l'analyse en direct.
+  \item Cliquer sur « Boîte courriel de test » dans l'en-tête : courriels reçus. Se connecter avec le compte de Marie pour voir sa propre boîte.
+  \item « Mes tâches », « Calendrier », « Décisions » (résoudre une alerte, exporter le PDF).
+  \item « Mémoire IA » : choisir le projet, puis poser une question, par exemple « Qu'a-t-on décidé pour le mode hors ligne ? ».
+\end{enumerate}
+
+\subsection*{Commandes utiles (dans \texttt{Projet/Backend})}
+\begin{lstlisting}
+npm test               # tests unitaires
+npm run test:all       # tests unitaires et d'API (base veridian_test)
+npm run test:coverage  # idem, avec le rapport de couverture
+npm run verifier       # vérification de l'installation
+\end{lstlisting}
+
+% ======================================================================
+\section*{Références}
+\addcontentsline{toc}{section}{Références}
+\begin{itemize}[leftmargin=*]
+  \item Radford, A., Kim, J. W., Xu, T., Brockman, G., McLeavey, C. et Sutskever, I. (2022). \textit{Robust Speech Recognition via Large-Scale Weak Supervision}. arXiv:2212.04356. Modèle Whisper : \url{https://github.com/openai/whisper}
+  \item Lewis, P. et al. (2020). \textit{Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks}. Advances in Neural Information Processing Systems 33.
+  \item Google. \textit{Gemini API} (modèles, embeddings) : \url{https://ai.google.dev/gemini-api/docs}
+  \item pgvector : recherche vectorielle pour PostgreSQL : \url{https://github.com/pgvector/pgvector}
+  \item Docker. \textit{Compose file reference — healthcheck} : \url{https://docs.docker.com/reference/compose-file/services/}
+  \item Mailpit : outil de test des courriels : \url{https://mailpit.axllent.org}
+  \item Express : \url{https://expressjs.com} ; React : \url{https://react.dev} ; Vite : \url{https://vite.dev}
+\end{itemize}
+
+\end{document}

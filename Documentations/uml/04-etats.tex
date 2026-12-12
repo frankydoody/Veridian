@@ -1,0 +1,32 @@
+\documentclass[tikz, border=10pt]{standalone}
+\input{uml-styles}
+\begin{document}
+\begin{tikzpicture}
+\tikzset{tr/.style={font=\tiny, align=center, fill=white, inner sep=1.5pt}}
+
+\node[start] (s) at (0,0) {};
+\node[state, minimum width=3.2cm] (vide) at (0,-1.6) {\textbf{Sans contenu}\\{\tiny transcription : none}\\{\tiny analyse : none}};
+\node[state, minimum width=3.4cm, fill=yellow!10] (tr) at (-4.2,-4.6) {\textbf{Transcription en cours}\\{\tiny transcription : processing}};
+\node[state, minimum width=3.4cm, fill=yellow!10] (an) at (0,-7.6) {\textbf{Analyse en cours}\\{\tiny transcription : done}\\{\tiny analyse : processing}};
+\node[state, minimum width=3.4cm, fill=green!8] (ok) at (0,-11.0) {\textbf{Analysée}\\{\tiny analyse : done}\\{\tiny réunion : status = done}};
+\node[state, minimum width=3.2cm, fill=red!6] (etr) at (-7.6,-7.6) {\textbf{Erreur de}\\\textbf{transcription}\\{\tiny message affiché}};
+\node[state, minimum width=3.2cm, fill=red!6] (ean) at (5.0,-11.0) {\textbf{Erreur d'analyse}\\{\tiny message affiché}};
+
+\draw[->] (s) -- node[tr, right]{réunion créée} (vide);
+\draw[->] (vide) -| node[tr, pos=0.25, above]{audio envoyé ou enregistré} (tr);
+\draw[->] (vide) -- node[tr]{texte collé} (an);
+\draw[->] (tr) |- node[tr, pos=0.3, right]{parole transcrite\\(Whisper)} (an);
+\draw[->] (tr.west) -| node[tr, pos=0.7, left]{aucune parole, échec\\ou serveur redémarré} (etr.north);
+\draw[->] (etr.east) -| node[tr, pos=0.3, below]{nouvel envoi} ($(tr.south)+(-1.0,0)$);
+\draw[->] (an) -- node[tr]{analyse Gemini enregistrée,\\courriels envoyés} (ok);
+\draw[->] ($(an.east)+(0,-0.25)$) -| node[tr, pos=0.3, below]{échec Gemini ou\\serveur redémarré} (ean.north);
+\draw[->] ($(ean.north)+(0.9,0)$) |- node[tr, pos=0.75, above]{« Relancer l'analyse »} ($(an.east)+(0,0.25)$);
+\draw[->] (ok.west) -- ++(-0.7,0) |- ($(an.west)+(0,-0.3)$);
+\node[tr, align=right, anchor=east] at (-2.5,-9.6) {« Relancer l'analyse »\\ou transcription\\modifiée};
+\draw[->] (ok.south) -- ++(0,-0.6) -| ($(tr.south)+(-0.6,0)$);
+\node[tr] at (-1.6,-12.25) {« Remplacer l'enregistrement »};
+
+\node[draw, dashed, fill=blue!3, align=left, font=\tiny, anchor=north west] at (3.0,-1.0) {Une seule transcription à la fois par réunion\\(nouvel envoi refusé pendant « en cours », code 409).\\L'analyse passe « en cours » \emph{avant} que la\\transcription passe « terminée » (BUG-28) :\\l'interface ne voit jamais un état sans travail en cours.};
+
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,58 @@
+% Styles communs des diagrammes UML de Veridian (TikZ).
+% Chaque diagramme est un document « standalone » : il se compile seul en PDF,
+% puis s'inclut dans les rapports avec \includegraphics.
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage{tikz}
+\usetikzlibrary{shapes.multipart, shapes.geometric, arrows.meta, positioning, calc, fit, backgrounds, shadows}
+
+\definecolor{vprimary}{HTML}{6D28D9}
+
+\tikzset{
+  >=Stealth, line width=0.6pt, every node/.style={font=\footnotesize},
+  % Classe UML (nom / attributs)
+  umlclass/.style={draw=blue!40!black, rectangle split, rectangle split parts=2,
+    rectangle split part align=left, text width=5.0cm, font=\scriptsize,
+    rounded corners=1pt, anchor=north, rectangle split part fill={blue!12,white}},
+  % Cas d'utilisation
+  uc/.style={draw, ellipse, minimum width=3.2cm, minimum height=1.15cm, text width=2.7cm,
+    align=center, font=\scriptsize, fill=white},
+  % Activité / état
+  act/.style={draw, rounded corners=6pt, minimum width=5.6cm, minimum height=0.75cm,
+    align=center, font=\scriptsize, fill=white},
+  dec/.style={draw, diamond, aspect=2.8, inner sep=1pt, align=center, font=\scriptsize, fill=white},
+  state/.style={draw, rounded corners=8pt, minimum width=2.6cm, minimum height=0.8cm,
+    align=center, font=\scriptsize, fill=white},
+  start/.style={circle, fill=black, minimum size=8pt, inner sep=0pt},
+  stop/.style={circle, draw, double, double distance=1.6pt, fill=black, minimum size=7pt, inner sep=0pt},
+  % Composant / nœud de déploiement
+  component/.style={draw, rectangle, minimum width=3.3cm, minimum height=1.1cm,
+    font=\scriptsize, fill=orange!6, rounded corners=1pt, align=center},
+  device/.style={draw, rectangle, minimum width=3.4cm, minimum height=1.3cm,
+    font=\scriptsize, fill=green!5, rounded corners=1pt, align=center},
+  ext/.style={draw, rectangle, dashed, minimum width=3.2cm, minimum height=1.1cm,
+    font=\scriptsize, fill=red!4, align=center},
+  lbl/.style={font=\tiny, fill=white, inner sep=1pt},
+  mult/.style={font=\tiny, inner sep=1pt},
+  dep/.style={->, dashed},
+}
+
+% Acteur UML (bonhomme) : \acteur[position du libellé]{nom}{(x,y)}{libellé}
+% position : below (défaut), left ou right
+\newcommand{\acteur}[4][below]{%
+  \begin{scope}[shift={#3}, line width=0.7pt]
+    \draw (0,0.55) circle (0.17);
+    \draw (0,0.38) -- (0,-0.12);
+    \draw (-0.3,0.22) -- (0.3,0.22);
+    \draw (0,-0.12) -- (-0.24,-0.55);
+    \draw (0,-0.12) -- (0.24,-0.55);
+    \ifx\relax#1\relax\else\fi
+    \csname acteurlbl@#1\endcsname{#4}
+    \coordinate (#2) at (0,0.1);
+  \end{scope}}
+\makeatletter
+\expandafter\def\csname acteurlbl@below\endcsname#1{\node[font=\scriptsize, align=center, anchor=north] at (0,-0.6) {#1};}
+\expandafter\def\csname acteurlbl@left\endcsname#1{\node[font=\scriptsize, align=right, anchor=east] at (-0.4,0) {#1};}
+\expandafter\def\csname acteurlbl@right\endcsname#1{\node[font=\scriptsize, align=left, anchor=west] at (0.4,0) {#1};}
+\makeatother

@@ -1,0 +1,54 @@
+\documentclass[tikz, border=10pt]{standalone}
+\input{uml-styles}
+\begin{document}
+\begin{tikzpicture}
+
+% Frontière du système
+\node[draw, rounded corners, minimum width=11.6cm, minimum height=16.8cm, fill=vprimary!3] (sys) at (0.2,-7.25) {};
+\node[anchor=north, yshift=-0.15cm, font=\footnotesize\bfseries] at (sys.north) {Veridian};
+
+% Colonne gauche : ce que fait l'utilisateur
+\node[uc] (auth) at (-2.9,-0.00) {S'authentifier};
+\node[uc] (proj) at (-2.9,-1.45) {Gérer les projets\\et leurs membres};
+\node[uc] (plan) at (-2.9,-2.90) {Planifier une réunion};
+\node[uc] (rec) at (-2.9,-4.35) {Enregistrer, téléverser\\ou coller une réunion};
+\node[uc] (tasks) at (-2.9,-5.80) {Suivre ses tâches};
+\node[uc] (cal) at (-2.9,-7.25) {Consulter le calendrier};
+\node[uc] (dash) at (-2.9,-8.70) {Consulter le\\tableau de bord};
+\node[uc] (alerts) at (-2.9,-10.15) {Résoudre les\\contradictions};
+\node[uc] (pdf) at (-2.9,-11.60) {Exporter un projet\\en PDF};
+\node[uc] (mem) at (-2.9,-13.05) {Interroger la\\mémoire IA};
+\node[uc] (mail) at (-2.9,-14.50) {Lire ses courriels\\(boîte de test)};
+
+% Colonne droite : traitement automatique d'une réunion
+\node[uc] (trans)  at (3.2,-4.35)  {Transcrire l'audio};
+\node[uc] (anal)   at (3.2,-6.15)  {Analyser la réunion};
+\node[uc] (contra) at (3.2,-7.95)  {Détecter les\\contradictions};
+\node[uc] (risk)   at (3.2,-9.75)  {Évaluer les risques};
+\node[uc] (notify) at (3.2,-11.55) {Envoyer les tâches\\aux acteurs};
+
+% Acteurs
+\acteur[left]{user}{(-7.4,-7.0)}{Utilisateur\\(organisateur\\ou membre)}
+\acteur[right]{ia}{(8.4,-6.6)}{Système IA\\(Whisper local,\\Gemini)}
+\acteur[right]{smtp}{(8.4,-13.9)}{Serveur de courriel\\(SMTP / Mailpit)}
+
+% Associations de l'utilisateur
+\foreach \u in {auth,proj,plan,rec,tasks,cal,dash,alerts,pdf,mem,mail} { \draw ($(user)+(0.35,0)$) -- (\u.west); }
+
+% Associations des acteurs secondaires
+\foreach \u in {trans,anal,contra,risk} { \draw ($(ia)+(-0.35,0)$) -- (\u.east); }
+\draw (mem.east) -- (8.4,-13.05) -- ($(ia)+(0,-0.75)$);
+\draw ($(smtp)+(-0.35,0)$) -- (notify.east);
+\draw ($(smtp)+(-0.35,0)$) -- (mail.east);
+
+% Inclusions et extension
+\tikzset{inc/.style={dashed, -{Stealth[open]}}}
+\draw[inc] (rec) -- node[lbl, above]{«include»} (trans);
+\draw[inc] (trans) -- node[lbl, right]{«include»} (anal);
+\draw[inc] (anal) -- node[lbl, right]{«include»} (contra);
+\draw[inc] (contra) -- node[lbl, right]{«include»} (risk);
+\draw[inc] (risk) -- node[lbl, right]{«include»} (notify);
+\draw[inc] (alerts.east) -- node[lbl, above, sloped]{«extend»} (contra.west);
+
+\end{tikzpicture}
+\end{document}

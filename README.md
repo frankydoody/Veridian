@@ -2,20 +2,33 @@
 
 Application web de mémoire organisationnelle alimentée par l'IA — INF1430, Francis Côté
 
+## Remise finale (INF1430)
+
+| Livrable | Où le trouver |
+|---|---|
+| **Produit final (TN3)** | Étiquette et *release* GitHub `v1.0.0` ; document de remise : [Documentations/rapport/tn3/](Documentations/rapport/tn3/remise-produit-final.pdf) |
+| **Rapport final (TN4)** | [Documentations/rapport/tn4/rapport-final.pdf](Documentations/rapport/tn4/rapport-final.pdf) (source LaTeX dans le même dossier) |
+| Diagrammes UML | [Documentations/uml/](Documentations/uml/README.md) (7 diagrammes, sources TikZ) |
+| Captures de l'application | [Documentations/rapport/figures/](Documentations/rapport/figures/) |
+| Guide de développement | [Documentations/rapport/guide_developpement.md](Documentations/rapport/guide_developpement.md) |
+| Journal des bugs | [Documentations/rapport/journal_bugs.md](Documentations/rapport/journal_bugs.md) |
+
+Le fichier `.env` de la remise (clé Gemini, secret JWT) n'est pas dans ce dépôt public : il est transmis à part.
+
 ---
 
 ## Stack technologique
 
 | Couche | Technologie |
 |---|---|
-| Backend | Node.js 20 / Express 5 |
+| Backend | Node.js 22 ou plus (LTS) / Express 5 |
 | Base de données | PostgreSQL 16 + extension pgvector |
 | Conteneurisation | Docker Compose |
 | Auth | JWT + bcryptjs |
 | Transcription | Whisper (local, modèle *small*) |
-| LLM | Gemini 2.5 Flash (Google AI) |
+| LLM | Gemini `gemini-3.5-flash` (Google AI), secours sur `gemini-flash-latest` et `gemini-flash-lite-latest` ; embeddings `gemini-embedding-001` (768 dim.) |
 | Frontend | React 19 / Vite / Tailwind CSS |
-| Tests | Jest + dotenv-cli |
+| Tests | Jest 30 + supertest (API sur une vraie base de test) ; tests de l'interface avec `node --test` |
 
 ---
 
@@ -26,7 +39,7 @@ Veridian/
 ├── Demarrer.bat           # Double-clic : installe et démarre (Windows)
 ├── start.ps1              # Installateur / démarrage automatisé Windows
 ├── start.sh               # Installateur / démarrage automatisé Linux
-├── docker-compose.yml     # PostgreSQL 16 + pgvector
+├── docker-compose.yml     # PostgreSQL 16 + pgvector, boîte courriel de test Mailpit
 ├── Projet/
 │   ├── Backend/
 │   │   ├── app.js         # Config Express
@@ -58,7 +71,14 @@ Veridian/
 └── Documentations/
     ├── TN1_MiseEnPlace.tex
     ├── TN2_RapportMiParcours.tex
-    └── references.bib
+    ├── references.bib
+    ├── uml/               # 7 diagrammes UML (TikZ, PDF, PNG)
+    └── rapport/
+        ├── tn3/           # remise du produit final
+        ├── tn4/           # rapport final
+        ├── figures/       # captures de l'application
+        ├── guide_developpement.md
+        └── journal_bugs.md
 ```
 
 ---
@@ -301,7 +321,7 @@ done
 # Windows (PowerShell) : copier chaque fichier dans le conteneur, puis l'exécuter avec -f
 #   docker cp Projet\Backend\database\schema.sql veridian_db:/tmp/schema.sql
 #   docker exec veridian_db psql -v ON_ERROR_STOP=1 -U veridian_user -d veridian -f /tmp/schema.sql
-#   (répéter pour chaque fichier de Projet\Backend\database\migrations\, dans l'ordre : 001, 003, 007)
+#   (répéter pour chaque fichier de Projet\Backend\database\migrations\, dans l'ordre numérique : 001 à 015)
 
 # Backend
 cd Projet/Backend && npm install && npm run dev
@@ -314,7 +334,7 @@ cd Projet/Frontend && npm install && npm run dev
 
 ---
 
-## Plan de développement — 18 blocs
+## Plan de développement — 22 blocs
 
 Chaque bloc = une branche Git `bloc-XX`, une PR vers `main`, jamais supprimée.
 
@@ -358,7 +378,7 @@ Chaque bloc = une branche Git `bloc-XX`, une PR vers `main`, jamais supprimée.
 | Bloc | Titre | Statut | Description |
 |---|---|---|---|
 | 17 | Tests d'intégration & Qualité | ✅ Done | Tests d'API (Jest + supertest) sur une vraie base de test `veridian_test` recréée à chaque exécution : authentification, CRUD, contrôle d'accès (404 partout pour un non-membre), chaîne d'analyse avec IA simulée, mémoire vectorielle, chat, PDF ; couverture des lignes ≈ 92 % ; sécurité : `helmet`, CORS configurable (`FRONTEND_URL`), limitation de débit sur la connexion, mot de passe de 8 caractères minimum, courriel unique sans tenir compte de la casse (migration 015), JWT en HS256 imposé, refus de démarrer sans secret JWT solide |
-| 18 | Déploiement & Documentation finale | En cours | Installation : données de test facultatives (`-DonneesTest`, `--donnees-test`), vérification complète de l'installation (`npm run verifier`, `-Verifier`, `--verifier`), `.env.example` entièrement commenté, courriels simulés annoncés au démarrage ; boîte courriel de test Mailpit (Docker) par défaut, avec lien filtré par utilisateur dans l'en-tête. Reste : documentation finale (README, UML, guide, rapport TN4, captures) |
+| 18 | Déploiement & Documentation finale | ✅ Done | Installation : données de test facultatives (`-DonneesTest`, `--donnees-test`), vérification complète de l'installation (`npm run verifier`, `-Verifier`, `--verifier`), `.env.example` entièrement commenté, courriels simulés annoncés au démarrage ; boîte courriel de test Mailpit (Docker) par défaut, avec lien filtré par utilisateur dans l'en-tête. Documentation finale : rapport TN4, document de remise TN3, 7 diagrammes UML, captures ; installation vérifiée sur un Ubuntu 24.04 vierge |
 
 ---
 
@@ -490,7 +510,10 @@ Chaque bloc = une branche Git `bloc-XX`, une PR vers `main`, jamais supprimée.
 |---|---|
 | `main` | Active — base de production |
 | `bloc-01` à `bloc-22`, `fix/*`, `chore/hygiene-depot` (PR #12 à #42, sauf #13) | Fusionnées en merge commit, branches conservées |
-| `bloc-18-mailpit` | PR ouverte : boîte courriel de test |
+| `bloc-18-mailpit` (PR #43) | Boîte courriel de test Mailpit — à fusionner en premier |
+| `bloc-18-install-disque-lent` (PR #45) | Installation sur disque lent (part de `bloc-18-mailpit`) — après #43 |
+| `bloc-18-memoire-reanalyse` (PR #44) | Mémoire IA après une nouvelle analyse — après #45 |
+| `bloc-19-remise-finale` (PR #46) | Documents de remise TN3/TN4, UML, captures — en dernier |
 | `branch/bloc-06-decisions` (PR #13) | Ancienne PR à fermer sans fusion : le bloc 06 est déjà dans `main` par un autre chemin |
 
 Une branche « empilée » part d'une branche pas encore fusionnée : fusionner les PR dans l'ordre du tableau. Après chaque fusion, la PR suivante ne montre plus que ses propres commits.

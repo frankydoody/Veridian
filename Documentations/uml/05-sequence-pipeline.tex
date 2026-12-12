@@ -1,0 +1,48 @@
+\documentclass[border=10pt]{standalone}
+\input{uml-styles}
+\usepackage{pgf-umlsd}
+\begin{document}
+\begin{sequencediagram}
+\tikzset{every node/.style={font=\scriptsize}}
+\newthread{nav}{:Navigateur}
+\newinst[2.6]{ctrl}{Contrôleurs API}
+\newinst[1.8]{proc}{MeetingProcessing}
+\newinst[1.4]{whisper}{Whisper (local)}
+\newinst[1.6]{pipe}{MeetingPipeline}
+\newinst[2.8]{gemini}{Gemini}
+\newinst[2.4]{db}{PostgreSQL}
+\newinst[2.0]{smtp}{SMTP / Mailpit}
+
+\begin{call}{nav}{POST /upload (audio)}{ctrl}{202 (en cours)}
+  \begin{call}{ctrl}{transcription\_status = processing}{db}{}
+  \end{call}
+  \mess{ctrl}{démarrer en arrière-plan}{proc}
+\end{call}
+
+\begin{sdblock}{Arrière-plan}{l'utilisateur peut quitter la page}
+  \begin{call}{proc}{transcribeAudio(fichier)}{whisper}{texte}
+  \end{call}
+  \begin{call}{proc}{texte ; statuts mis à jour}{db}{}
+  \end{call}
+  \begin{call}{proc}{embeddings des extraits}{gemini}{vecteurs 768}
+  \end{call}
+  \begin{call}{proc}{processMeeting(réunion)}{pipe}{}
+    \begin{call}{pipe}{analyzeMeeting(texte)}{gemini}{projets, décisions, tâches}
+    \end{call}
+    \begin{call}{pipe}{persistAnalysis (une transaction)}{db}{identifiants}
+    \end{call}
+    \begin{call}{pipe}{contradictions, risques}{gemini}{alertes, risques}
+    \end{call}
+    \begin{call}{pipe}{enregistrer alertes et risques}{db}{}
+    \end{call}
+    \begin{call}{pipe}{un courriel par acteur + résumé}{smtp}{accepté}
+    \end{call}
+    \begin{call}{pipe}{analysis\_status = done}{db}{}
+    \end{call}
+  \end{call}
+\end{sdblock}
+
+\begin{call}{nav}{GET …/details (suivi périodique)}{ctrl}{statuts et résultats}
+\end{call}
+\end{sequencediagram}
+\end{document}

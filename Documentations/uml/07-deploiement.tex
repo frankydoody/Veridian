@@ -1,0 +1,43 @@
+\documentclass[tikz, border=10pt]{standalone}
+\input{uml-styles}
+\begin{document}
+\begin{tikzpicture}
+\tikzset{node3d/.style={device, minimum width=3.6cm, minimum height=1.3cm}}
+
+% Poste de l'utilisateur
+\node[draw, fill=green!2, minimum width=15.2cm, minimum height=10.9cm, anchor=north west] (host) at (-0.4,0.6) {};
+\node[font=\footnotesize\bfseries, anchor=north west, align=left] at ($(host.north west)+(0.15,-0.1)$)
+  {«device» Poste de l'utilisateur\\[-1pt]{\normalfont\scriptsize Windows 10/11 (Docker Desktop) ou Ubuntu 22.04/24.04 (Docker Engine)}};
+
+\node[node3d, fill=purple!5] (nav) at (1.6,-1.6) {Navigateur web\\(Chrome, Edge, Firefox)};
+\node[node3d, fill=purple!8] (vite) at (6.3,-1.6) {«execution env.»\\Serveur Vite\\localhost:5173};
+\node[node3d, fill=orange!8] (api) at (11.4,-1.6) {«execution env.»\\Node.js : Express\\localhost:3000};
+\node[node3d, fill=yellow!10] (wh) at (12.8,-4.4) {«process»\\Whisper (Python, CPU)\\modèle small};
+\node[node3d, fill=gray!8] (inst) at (1.6,-4.4) {«artifact»\\start.ps1 / start.sh\\verifier.js};
+
+% Docker
+\node[draw, dashed, rounded corners, fill=blue!3, minimum width=10.6cm, minimum height=3.6cm, anchor=north west] (dk) at (0.2,-5.8) {};
+\node[font=\scriptsize\bfseries, anchor=north west] at ($(dk.north west)+(0.1,-0.05)$) {«execution env.» Docker Compose};
+\node[node3d, fill=green!8] (db) at (2.9,-7.7) {«container» veridian\_db\\PostgreSQL 16 + pgvector\\port 5432};
+\node[node3d, fill=blue!8] (mp) at (8.1,-7.7) {«container» veridian\_mail\\Mailpit\\127.0.0.1:1025 / :8025};
+\node[font=\tiny, anchor=north] at ($(db.south)+(0,-0.05)$) {volume postgres\_data};
+\node[font=\tiny, anchor=north] at ($(mp.south)+(0,-0.05)$) {volume mailpit\_data};
+
+% Internet
+\node[ext, minimum width=3.4cm, minimum height=1.3cm] (gem) at (18.0,-1.6) {«external»\\API Gemini (Google)\\gemini-3.5-flash,\\embeddings 768};
+\node[ext, minimum width=3.4cm, minimum height=1.3cm, fill=gray!5] (smtp) at (18.0,-7.7) {«external, optionnel»\\Serveur SMTP réel\\(Gmail, etc.)};
+
+% Liens
+\draw[->] (nav) -- node[lbl, above]{HTTP} (vite);
+\draw[->] (vite) -- node[lbl, above]{proxy /api} (api);
+\draw[->] (12.8,-2.25) -- node[lbl, right]{spawn()} (wh.north);
+\draw[->] (api.east) -- node[lbl, above]{HTTPS} (gem.west);
+\draw[->] ($(api.south west)+(0.3,0)$) |- node[lbl, pos=0.7, above]{TCP 5432} ($(db.north)+(0,0.6)$) -- (db.north);
+\draw[->] ($(api.south west)+(0.9,0)$) |- node[lbl, pos=0.75, above]{SMTP 1025} ($(mp.north)+(0,0.25)$) -- (mp.north);
+\draw[->, dashed] ($(api.east)+(0,-0.45)$) -- (15.4,-2.05) |- node[lbl, pos=0.35, right]{ou SMTP réel (TLS)} (smtp.west);
+\draw[->] (nav.west) -- (-0.1,-1.6) |- (9.6,-9.9) -- node[lbl, pos=0.75, right]{HTTP 8025} (9.6,-8.35);
+\node[lbl] at (4.6,-9.9) {« Boîte courriel de test » (lien dans l'application)};
+\draw[dep] (inst) -- node[lbl, right]{docker compose up -d} (inst |- dk.north);
+
+\end{tikzpicture}
+\end{document}
