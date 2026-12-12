@@ -67,6 +67,13 @@ export const persistAnalysis = async (meeting, userId, normalized) => {
        WHERE meeting_id = $1 AND is_active = true`,
       [meeting.id]
     );
+    // Les extraits de mémoire de ces décisions partent avec elles : sinon la Mémoire IA
+    // citerait encore une décision remplacée (la nouvelle analyse réindexe les siennes).
+    await client.query(
+      `UPDATE mtg_memory_chunks SET is_active = false
+       WHERE meeting_id = $1 AND chunk_type = 'decision' AND is_active = true`,
+      [meeting.id]
+    );
 
     // 2. Projets : les existants sont réutilisés, les nouveaux sont créés
     const projects = [];

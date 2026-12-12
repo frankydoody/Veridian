@@ -115,6 +115,14 @@ describe('Deuxième réunion : contradiction, nouveau projet, courriels', () => 
     expect(after).toBe(before);
     const created = await query('SELECT COUNT(*)::int AS n FROM projects WHERE name = $1', [NEW_PROJECT]);
     expect(created.rows[0].n).toBe(1);
+    // La mémoire suit les décisions : les extraits de l'analyse remplacée ne restent pas actifs
+    const counts = await query(
+      `SELECT (SELECT COUNT(*)::int FROM decisions WHERE meeting_id = $1 AND is_active) AS decisions,
+              (SELECT COUNT(*)::int FROM mtg_memory_chunks
+                WHERE meeting_id = $1 AND chunk_type = 'decision' AND is_active) AS chunks`,
+      [second.id]
+    );
+    expect(counts.rows[0].chunks).toBe(counts.rows[0].decisions);
   });
 });
 

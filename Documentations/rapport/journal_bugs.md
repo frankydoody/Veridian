@@ -362,3 +362,11 @@ test (comment on s'assure qu'il ne revient pas) → leçon.
 - **Correction** : liste établie à partir du code (`grep process.env`). Les deux variables mortes sont retirées. Les deux variables manquantes sont ajoutées, avec un commentaire pour chacune.
 - **Test** : chaque variable de `.env.example` apparaît dans `src/`, et inversement.
 - **Leçon** : une option sans effet induit en erreur. La documentation de configuration doit partir du code, pas d'un souvenir.
+
+### BUG-45 — La Mémoire IA citait une décision remplacée
+- **Bloc** : 18
+- **Symptôme** : après le remplacement de l'enregistrement d'une réunion (nouvelle transcription, nouvelle analyse), la Mémoire IA citait encore la décision de l'**ancienne** analyse comme source, à côté de la nouvelle. La page de la réunion, elle, n'affichait plus que la nouvelle décision.
+- **Cause** : `persistAnalysis` désactive les anciennes décisions de la réunion (`decisions.is_active = false`), mais pas leurs extraits dans `mtg_memory_chunks`. La nouvelle analyse ajoutait ses propres extraits, donc les deux versions restaient actives pour la recherche sémantique. Les extraits de transcription, eux, étaient déjà remplacés correctement (`replaceMemoryChunks`).
+- **Correction** : dans la même transaction que la désactivation des décisions, les extraits de type `decision` de la réunion sont aussi désactivés. La nouvelle analyse réindexe ensuite ses décisions.
+- **Test** : le test d'API « relancer l'analyse remplace le résultat » vérifie maintenant que le nombre d'extraits de décision actifs égale le nombre de décisions actives (avant la correction : 4 extraits pour 2 décisions).
+- **Leçon** : une donnée dérivée (ici, un vecteur) doit suivre le cycle de vie de sa source. Toute désactivation doit nommer explicitement tout ce qui en dépend.
