@@ -370,3 +370,21 @@ test (comment on s'assure qu'il ne revient pas) → leçon.
 - **Correction** : le test vérifie que tous les contrôles sont OK, sauf la boîte de test, qui doit être ignorée.
 - **Test** : `npm test` ; d'autres tests couvrent la boîte de test démarrée et arrêtée.
 - **Leçon** : un test qui affirme « tout » doit dire ce que « tout » comprend. Sinon, chaque nouvel élément le casse sans rapport avec un vrai défaut.
+
+### BUG-46 — Installation en échec sur un disque lent, base incomplète déclarée « prête »
+- **Bloc** : 18
+- **Symptôme** : test de `start.sh` sur un Ubuntu 24.04 vierge, installé sur un disque dur de 5 400 tr/min. Toute l'installation réussissait (Node, Docker, ffmpeg, Whisper), puis le script s'arrêtait : « La base de données n'est pas prête (état : unhealthy) ». Après une interruption de cette première initialisation, la relance échouait plus loin avec un message trompeur : « Échec de l'application de schema.sql ».
+- **Cause** : deux faiblesses.
+  - Les scripts n'attendaient la base que 90 s (`start.sh`) ou 60 s (`start.ps1`). Docker la déclarait « unhealthy » après 50 s. Or, sur ce disque, la toute première initialisation de PostgreSQL a duré plus de 3 minutes (`initdb` bloqué sur les écritures synchrones).
+  - Le contrôle de santé (`pg_isready`) vérifie seulement que le serveur répond. Après une initialisation interrompue, le serveur redémarre sans la base `veridian`, et Docker le dit pourtant « healthy ».
+- **Correction** :
+  - `docker-compose.yml` : le contrôle de santé passe par TCP (le serveur temporaire de la première initialisation n'y écoute pas) et vérifie aussi que la base répond (`psql … SELECT 1`). `start_period: 300s` : les échecs pendant la première initialisation ne comptent plus.
+  - `start.sh` et `start.ps1` : attente portée à 6 minutes, avec un message après 30 s (« Première initialisation en cours… »). Une base absente est détectée, dans les contrôles de santé ou par une requête directe, et donne un message qui explique la cause et la marche à suivre.
+- **Test** : sur le même Ubuntu vierge (disque lent) :
+  - installation complète : code 0 en 486 s ;
+  - base supprimée volontairement : le message précis s'affiche en 1 s ;
+  - base recréée puis relance : code 0 (le script est idempotent) ;
+  - `.env` de remise : vérification complète 12/12 OK ;
+  - chaîne audio → Whisper → Gemini → courriel : terminée en 65 s.
+  Sous Windows : `start.ps1 -InstallOnly` recrée le conteneur avec le nouveau contrôle, sans perte de données.
+- **Leçon** : un délai d'attente fixe est une hypothèse sur la machine de l'utilisateur. Il faut tester sur une machine lente, et un « prêt » doit vérifier ce dont la suite a réellement besoin (ici, la base, pas seulement le serveur).

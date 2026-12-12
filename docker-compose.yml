@@ -11,11 +11,17 @@ services:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    # « healthy » = le vrai serveur répond en TCP ET la base veridian existe.
+    # (Pendant la première initialisation, le serveur temporaire n'écoute pas en TCP ;
+    # une initialisation interrompue laisse un serveur sans base : pg_isready seul dirait « prêt ».)
+    # start_period : sur un disque lent, la première initialisation peut prendre plusieurs
+    # minutes ; les échecs pendant cette période ne comptent pas.
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U veridian_user -d veridian"]
-      interval: 10s
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U veridian_user -d veridian && psql -h 127.0.0.1 -U veridian_user -d veridian -tAc 'SELECT 1' >/dev/null"]
+      interval: 5s
       timeout: 5s
       retries: 5
+      start_period: 300s
 
   # Boite courriel de test : un vrai serveur SMTP local qui RECOIT tous les courriels
   # envoyes par Veridian (aucun ne sort vers Internet) et les affiche sur
