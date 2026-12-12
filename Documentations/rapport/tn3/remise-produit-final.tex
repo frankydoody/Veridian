@@ -1,0 +1,118 @@
+% Remise du produit final (TN3) — Veridian — INF1430 Projet de fin d'études
+% Compilation : pdflatex remise-produit-final.tex (deux fois)
+\documentclass[12pt, a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage[top=2.5cm, bottom=2.5cm, left=3cm, right=2.5cm]{geometry}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{xurl}
+\usepackage[hidelinks, pdftitle={TN3 - Produit final - Veridian}, pdfauthor={Francis Côté}]{hyperref}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{tcolorbox}
+
+\setlist{itemsep=2pt, topsep=4pt}
+\setlength{\headheight}{14pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small INF1430 — Projet de fin d'études}
+\fancyhead[R]{\small Francis Côté}
+\fancyfoot[C]{\thepage}
+
+\definecolor{codebg}{RGB}{245,245,245}
+\definecolor{codeframe}{RGB}{200,200,200}
+\lstset{backgroundcolor=\color{codebg}, frame=single, rulecolor=\color{codeframe},
+  basicstyle=\ttfamily\footnotesize, breaklines=true, columns=fullflexible, keepspaces=true, upquote=true,
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1 {à}{{\`a}}1 {ç}{{\c c}}1 {É}{{\'E}}1 {î}{{\^i}}1 {ô}{{\^o}}1 {—}{{---}}1}
+\newtcolorbox{infobox}[1][]{colback=blue!5!white, colframe=blue!40!white, fonttitle=\bfseries, title=#1}
+\newtcolorbox{warnbox}[1][]{colback=orange!8!white, colframe=orange!60!white, fonttitle=\bfseries, title=#1}
+
+\begin{document}
+
+\begin{center}
+  {\Large \textbf{Université TÉLUQ — INF1430 Projet de fin d'études}}\\[0.4cm]
+  {\LARGE \textbf{Travail noté 3 — Produit final}}\\[0.2cm]
+  {\large Veridian : mémoire décisionnelle des réunions, alimentée par l'IA}\\[0.3cm]
+  Francis Côté
+\end{center}
+
+\begin{infobox}[Ce qui est remis]
+  Le produit final est l'étiquette (\textit{tag}) et la \textit{release} GitHub \textbf{\texttt{v1.0.0}} du dépôt :\\
+  \url{https://github.com/frankydoody/Veridian/releases/tag/v1.0.0}\\[2pt]
+  Le dépôt lui-même fait partie de la remise : son historique de commits, ses branches (toutes conservées) et ses \textit{pull requests}. Aucun fichier zip n'est envoyé.
+\end{infobox}
+
+\section{Contenu de la release}
+
+\noindent\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{5.2cm}X@{}}
+\toprule
+\textbf{Élément} & \textbf{Emplacement dans le dépôt} \\
+\midrule
+Serveur (Node.js, Express) & \nolinkurl{Projet/Backend/} : code, schéma et 10 migrations, tests \\
+Interface (React, Vite) & \nolinkurl{Projet/Frontend/} \\
+Installation et démarrage & \nolinkurl{Demarrer.bat} et \nolinkurl{start.ps1} (Windows), \nolinkurl{start.sh} (Linux), \nolinkurl{docker-compose.yml} \\
+Présentation et état des blocs & \nolinkurl{README.md} \\
+Rapport final (TN4) & \nolinkurl{Documentations/rapport/tn4/} (source LaTeX et PDF) \\
+Guide de développement & \nolinkurl{Documentations/rapport/guide_developpement.md} \\
+Journal des bugs (47 entrées) & \nolinkurl{Documentations/rapport/journal_bugs.md} \\
+Diagrammes UML (7) & \nolinkurl{Documentations/uml/} (sources TikZ, PDF, PNG) \\
+Captures de l'application & \nolinkurl{Documentations/rapport/figures/} \\
+\bottomrule
+\end{tabularx}
+
+\section{Où lire l'historique de développement}
+
+\begin{itemize}
+  \item \textbf{Pull requests} : \url{https://github.com/frankydoody/Veridian/pulls?q=is:pr} --- une PR par bloc, avec ce qui change, pourquoi, comment c'est testé et ce qui reste. Toutes les fusions sont des \textit{merge commits}.
+  \item \textbf{Historique} : \texttt{git log -{}-graph -{}-oneline main} montre chaque bloc comme une branche fusionnée.
+  \item \textbf{Issues} : une par bloc du plan (\#1 à \#23).
+  \item \textbf{Branches} : aucune n'a été supprimée ; chaque étape reste consultable.
+\end{itemize}
+
+\section{Essayer le produit}
+
+\begin{warnbox}[Fichier .env]
+  Le dépôt est public : le fichier \texttt{.env} (clé Gemini, secret JWT) n'y est pas. Il est transmis à part. Le placer dans \nolinkurl{Projet/Backend/} avant de lancer l'installation. La clé Gemini qu'il contient sera désactivée quelques mois après la fin du cours ; on peut la remplacer par sa propre clé (Google AI Studio). Sans clé, l'application fonctionne, mais n'analyse pas les réunions.
+\end{warnbox}
+
+\paragraph{Windows 10/11.} Double-cliquer sur \texttt{Demarrer.bat}. Le script installe ce qui manque (Node.js, Docker Desktop, ffmpeg, Whisper), prépare la base, la boîte courriel de test et ouvre \url{http://localhost:5173}.
+
+\paragraph{Ubuntu 22.04 / 24.04.}
+\begin{lstlisting}
+git clone https://github.com/frankydoody/Veridian.git
+cd Veridian && git checkout v1.0.0
+cp /chemin/vers/.env Projet/Backend/.env
+./start.sh --donnees-test     # installe, ajoute les données de test, démarre
+\end{lstlisting}
+
+\paragraph{Comptes de test.} \nolinkurl{admin@example.com}, \nolinkurl{marie.tremblay@example.com}, \nolinkurl{samuel.gagnon@example.com} ; mot de passe \texttt{12345678}. Les courriels envoyés par l'application arrivent dans la boîte de test locale (lien « Boîte courriel de test » dans l'en-tête), sans jamais quitter le poste.
+
+\paragraph{Vérification.} \texttt{.\textbackslash start.ps1 -Verifier} (Windows) ou \texttt{./start.sh -{}-verifier} (Linux) contrôle 12 points : fichier \texttt{.env}, base, pgvector, migrations, clé Gemini, embeddings, ffmpeg, Whisper, courriels, ports.
+
+\section{Qualité vérifiée pour cette version}
+
+\noindent\begin{tabularx}{\textwidth}{@{}Xr@{}}
+\toprule
+\textbf{Mesure} & \textbf{Résultat} \\
+\midrule
+Tests du serveur (unitaires et d'API sur une vraie base de test) & 353 réussis \\
+Tests de l'interface & 36 réussis \\
+Couverture des lignes du serveur & 92,9\,\% \\
+Construction de l'interface & réussie \\
+Installation sur un Ubuntu 24.04 vierge, vérification avec le \texttt{.env} remis & 12 / 12 \\
+Réunion audio traitée de bout en bout (Whisper, Gemini, courriel) & réussie \\
+\bottomrule
+\end{tabularx}
+
+\medskip
+Le détail de ces résultats, la démarche et le retour réflexif sont dans le rapport final (TN4).
+
+\end{document}
