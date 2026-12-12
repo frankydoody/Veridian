@@ -363,6 +363,14 @@ test (comment on s'assure qu'il ne revient pas) → leçon.
 - **Test** : chaque variable de `.env.example` apparaît dans `src/`, et inversement.
 - **Leçon** : une option sans effet induit en erreur. La documentation de configuration doit partir du code, pas d'un souvenir.
 
+### BUG-44 — Test « installation saine » cassé par un contrôle ignoré
+- **Bloc** : 18
+- **Symptôme** : après l'ajout du contrôle « Boîte courriel de test », le test `tout est OK` de `verification.service.test.js` échouait alors que rien n'était en panne.
+- **Cause** : le test exigeait que **tous** les contrôles soient « OK ». Or, avec un SMTP réel et sans `MAILBOX_URL`, le nouveau contrôle est « ignoré », ce qui est le comportement voulu.
+- **Correction** : le test vérifie que tous les contrôles sont OK, sauf la boîte de test, qui doit être ignorée.
+- **Test** : `npm test` ; d'autres tests couvrent la boîte de test démarrée et arrêtée.
+- **Leçon** : un test qui affirme « tout » doit dire ce que « tout » comprend. Sinon, chaque nouvel élément le casse sans rapport avec un vrai défaut.
+
 ### BUG-45 — La Mémoire IA citait une décision remplacée
 - **Bloc** : 18
 - **Symptôme** : après le remplacement de l'enregistrement d'une réunion (nouvelle transcription, nouvelle analyse), la Mémoire IA citait encore la décision de l'**ancienne** analyse comme source, à côté de la nouvelle. La page de la réunion, elle, n'affichait plus que la nouvelle décision.
@@ -370,3 +378,29 @@ test (comment on s'assure qu'il ne revient pas) → leçon.
 - **Correction** : dans la même transaction que la désactivation des décisions, les extraits de type `decision` de la réunion sont aussi désactivés. La nouvelle analyse réindexe ensuite ses décisions.
 - **Test** : le test d'API « relancer l'analyse remplace le résultat » vérifie maintenant que le nombre d'extraits de décision actifs égale le nombre de décisions actives (avant la correction : 4 extraits pour 2 décisions).
 - **Leçon** : une donnée dérivée (ici, un vecteur) doit suivre le cycle de vie de sa source. Toute désactivation doit nommer explicitement tout ce qui en dépend.
+
+### BUG-46 — Installation en échec sur un disque lent, base incomplète déclarée « prête »
+- **Bloc** : 18
+- **Symptôme** : test de `start.sh` sur un Ubuntu 24.04 vierge, installé sur un disque dur de 5 400 tr/min. Toute l'installation réussissait (Node, Docker, ffmpeg, Whisper), puis le script s'arrêtait : « La base de données n'est pas prête (état : unhealthy) ». Après une interruption de cette première initialisation, la relance échouait plus loin avec un message trompeur : « Échec de l'application de schema.sql ».
+- **Cause** : deux faiblesses.
+  - Les scripts n'attendaient la base que 90 s (`start.sh`) ou 60 s (`start.ps1`). Docker la déclarait « unhealthy » après 50 s. Or, sur ce disque, la toute première initialisation de PostgreSQL a duré plus de 3 minutes (`initdb` bloqué sur les écritures synchrones).
+  - Le contrôle de santé (`pg_isready`) vérifie seulement que le serveur répond. Après une initialisation interrompue, le serveur redémarre sans la base `veridian`, et Docker le dit pourtant « healthy ».
+- **Correction** :
+  - `docker-compose.yml` : le contrôle de santé passe par TCP (le serveur temporaire de la première initialisation n'y écoute pas) et vérifie aussi que la base répond (`psql … SELECT 1`). `start_period: 300s` : les échecs pendant la première initialisation ne comptent plus.
+  - `start.sh` et `start.ps1` : attente portée à 6 minutes, avec un message après 30 s (« Première initialisation en cours… »). Une base absente est détectée, dans les contrôles de santé ou par une requête directe, et donne un message qui explique la cause et la marche à suivre.
+- **Test** : sur le même Ubuntu vierge (disque lent) :
+  - installation complète : code 0 en 486 s ;
+  - base supprimée volontairement : le message précis s'affiche en 1 s ;
+  - base recréée puis relance : code 0 (le script est idempotent) ;
+  - `.env` de remise : vérification complète 12/12 OK ;
+  - chaîne audio → Whisper → Gemini → courriel : terminée en 65 s.
+  Sous Windows : `start.ps1 -InstallOnly` recrée le conteneur avec le nouveau contrôle, sans perte de données.
+- **Leçon** : un délai d'attente fixe est une hypothèse sur la machine de l'utilisateur. Il faut tester sur une machine lente, et un « prêt » doit vérifier ce dont la suite a réellement besoin (ici, la base, pas seulement le serveur).
+
+### BUG-47 — Tests de santé dépendants du .env du poste
+- **Bloc** : 18
+- **Symptôme** : deux tests de `tests/unit/health.test.js` échouaient sur un poste dont le `.env` contient `MAILBOX_URL` : `mailbox` valait `http://localhost:8025` au lieu de `null`. Les exécutions précédentes réussissaient, parce que le `.env` utilisé ne contenait pas encore cette variable.
+- **Cause** : ces deux tests fixaient `GEMINI_API_KEY` et `SMTP_HOST`, mais pas `MAILBOX_URL`. Or l'installateur écrit maintenant cette variable par défaut (boîte de test Mailpit). Sur toute nouvelle installation, `npm test` aurait donc échoué.
+- **Correction** : les deux tests suppriment `MAILBOX_URL` avant l'appel. La valeur d'origine est rétablie après chaque test.
+- **Test** : `npm test` réussit avec `MAILBOX_URL` défini dans `.env` et avec `MAILBOX_URL` vide (263 tests).
+- **Leçon** : un test unitaire doit fixer **toutes** les variables d'environnement qu'il lit. Sinon, il vérifie la configuration du poste, pas le code.

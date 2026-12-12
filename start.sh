@@ -14,7 +14,8 @@
 #   2. Fichier .env : créé ou complété (secret JWT généré, valeurs imposées)
 #   3. Node.js 20+, Docker (+ compose), Python/ffmpeg/Whisper : installés si absents
 #   4. Dépendances npm (backend et frontend) : installées ou mises à jour
-#   5. Base PostgreSQL (Docker) : démarrage, schéma, migrations non appliquées
+#   5. Base PostgreSQL et boîte courriel de test Mailpit (Docker) : démarrage,
+#      schéma, migrations non appliquées
 #   6. Données de test : seulement avec --donnees-test (la base reste vide sinon)
 #   7. Vérification rapide de l'installation (npm run verifier -- --sans-ia)
 #   8. Backend et frontend dans deux terminaux (ou en arrière-plan sans écran)
@@ -192,8 +193,8 @@ initialize_env_file() {
 
   local added=() fixed=() pair key value
   for pair in PORT=3000 DB_HOST=localhost DB_PORT=5432 DB_NAME=veridian DB_USER=veridian_user \
-              DB_PASSWORD=veridian_pass JWT_EXPIRES_IN=7d AI_PROVIDER=gemini AI_MODEL=gemini-3.5-flash \
-              WHISPER_MODE=local WHISPER_MODEL=small WHISPER_LANGUAGE=fr; do
+              DB_PASSWORD=veridian_pass JWT_EXPIRES_IN=7d AI_MODEL=gemini-3.5-flash \
+              WHISPER_MODEL=small WHISPER_LANGUAGE=fr; do
     key="${pair%%=*}"; value="${pair#*=}"
     env_set_if_missing "$key" "$value" && added+=("$key")
   done
@@ -211,6 +212,21 @@ initialize_env_file() {
   if [[ "$model" =~ ^gemini-(1\.|2\.0|2\.5) ]]; then
     env_set AI_MODEL gemini-3.5-flash >/dev/null
     warn "Modèle $model retiré par Google (ou fermé aux nouveaux comptes) : remplacé par gemini-3.5-flash."
+  fi
+
+  # Courriels : sans serveur SMTP réel (SMTP_HOST vide), Veridian envoie à la boîte de test
+  # locale Mailpit (conteneur veridian_mail) : vrais envois SMTP, mais qui restent sur ce PC
+  # (lecture sur http://localhost:8025). Un SMTP réel déjà renseigné n'est jamais modifié.
+  local smtp_host; smtp_host="$(env_get SMTP_HOST)"
+  if [ -z "$smtp_host" ]; then
+    env_set SMTP_HOST 127.0.0.1 >/dev/null; env_set SMTP_PORT 1025 >/dev/null
+    env_set SMTP_SECURE false >/dev/null; env_set MAILBOX_URL http://localhost:8025 >/dev/null
+    ok "Courriels : boîte de test locale Mailpit (http://localhost:8025), aucun courriel ne sort de ce PC."
+  elif { [ "$smtp_host" = "127.0.0.1" ] || [ "$smtp_host" = "localhost" ]; } && [ "$(env_get SMTP_PORT)" = "1025" ]; then
+    env_set_if_missing MAILBOX_URL http://localhost:8025 >/dev/null || true
+  elif [ -n "$(env_get MAILBOX_URL)" ]; then
+    env_set MAILBOX_URL "" >/dev/null
+    info "Courriels : SMTP réel ($smtp_host), lien vers la boîte de test retiré."
   fi
 
   # Clé Gemini : indispensable pour l'IA. Demandée une seule fois, en mode interactif.
@@ -471,14 +487,32 @@ start_database() {
   info "Démarrage de la base de données..."
   (cd "$ROOT" && "${COMPOSE_CMD[@]}" up -d) || fail "docker compose up a échoué. Voir : docker compose logs postgres"
 
+  # Jusqu'à 6 minutes : la toute première initialisation est lente sur un disque dur
+  # (mesuré : plus de 3 minutes sur un disque de 5 400 tr/min).
   info "Attente de la base de données..."
-  local status="absent"
-  for _ in $(seq 1 45); do
+  local status="absent" checks="" waited=0 told=0
+  # Initialisation interrompue (coupure, Ctrl+C) : le serveur tourne mais la base n'existe pas.
+  local missing="Le serveur PostgreSQL tourne, mais la base « $DB_NAME » n'existe pas : sa première initialisation a été interrompue. S'il s'agit d'une première installation (aucune donnée à garder) : docker compose down -v  (ATTENTION : efface la base), puis relance le script."
+  while [ "$waited" -lt 360 ]; do
     status="$(dk inspect -f '{{.State.Health.Status}}' "$DB_CONTAINER" 2>/dev/null || echo absent)"
     [ "$status" = "healthy" ] && break
+    checks="$(dk inspect -f '{{range .State.Health.Log}}{{.Output}}{{end}}' "$DB_CONTAINER" 2>/dev/null || true)"
+    printf '%s' "$checks" | grep -q "does not exist" && fail "$missing"
+    if [ "$told" -eq 0 ] && [ "$waited" -ge 30 ]; then
+      info "  Première initialisation en cours : cela peut prendre quelques minutes sur un disque lent..."
+      told=1
+    fi
     sleep 2
+    waited=$((waited + 2))
   done
-  [ "$status" = "healthy" ] || fail "La base de données n'est pas prête (état : $status). Voir : docker compose logs postgres"
+  [ "$status" = "healthy" ] || fail "La base de données n'est pas prête après 6 minutes (état : $status). Voir : docker compose logs postgres"
+  # L'état Docker peut rester « healthy » quelques secondes après la disparition de la base :
+  # on vérifie directement qu'elle répond.
+  local probe
+  if ! probe="$(dk exec "$DB_CONTAINER" psql -U "$DB_USER" -d "$DB_NAME" -tAc 'SELECT 1' 2>&1)"; then
+    printf '%s' "$probe" | grep -q "does not exist" && fail "$missing"
+    fail "La base de données ne répond pas : $probe"
+  fi
   ok "Base de données prête."
 }
 
