@@ -371,6 +371,14 @@ test (comment on s'assure qu'il ne revient pas) → leçon.
 - **Test** : `npm test` ; d'autres tests couvrent la boîte de test démarrée et arrêtée.
 - **Leçon** : un test qui affirme « tout » doit dire ce que « tout » comprend. Sinon, chaque nouvel élément le casse sans rapport avec un vrai défaut.
 
+### BUG-45 — La Mémoire IA citait une décision remplacée
+- **Bloc** : 18
+- **Symptôme** : après le remplacement de l'enregistrement d'une réunion (nouvelle transcription, nouvelle analyse), la Mémoire IA citait encore la décision de l'**ancienne** analyse comme source, à côté de la nouvelle. La page de la réunion, elle, n'affichait plus que la nouvelle décision.
+- **Cause** : `persistAnalysis` désactive les anciennes décisions de la réunion (`decisions.is_active = false`), mais pas leurs extraits dans `mtg_memory_chunks`. La nouvelle analyse ajoutait ses propres extraits, donc les deux versions restaient actives pour la recherche sémantique. Les extraits de transcription, eux, étaient déjà remplacés correctement (`replaceMemoryChunks`).
+- **Correction** : dans la même transaction que la désactivation des décisions, les extraits de type `decision` de la réunion sont aussi désactivés. La nouvelle analyse réindexe ensuite ses décisions.
+- **Test** : le test d'API « relancer l'analyse remplace le résultat » vérifie maintenant que le nombre d'extraits de décision actifs égale le nombre de décisions actives (avant la correction : 4 extraits pour 2 décisions).
+- **Leçon** : une donnée dérivée (ici, un vecteur) doit suivre le cycle de vie de sa source. Toute désactivation doit nommer explicitement tout ce qui en dépend.
+
 ### BUG-46 — Installation en échec sur un disque lent, base incomplète déclarée « prête »
 - **Bloc** : 18
 - **Symptôme** : test de `start.sh` sur un Ubuntu 24.04 vierge, installé sur un disque dur de 5 400 tr/min. Toute l'installation réussissait (Node, Docker, ffmpeg, Whisper), puis le script s'arrêtait : « La base de données n'est pas prête (état : unhealthy) ». Après une interruption de cette première initialisation, la relance échouait plus loin avec un message trompeur : « Échec de l'application de schema.sql ».
