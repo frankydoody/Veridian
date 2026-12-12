@@ -715,15 +715,34 @@ function Start-Database {
     if (-not $up) { Fail 'Echec de "docker compose up -d" (verifie la connexion Internet). Voir les messages ci-dessus.' }
   } finally { Pop-Location }
 
+  # Jusqu'a 6 minutes : la toute premiere initialisation est lente sur un disque dur
+  # (mesure : plus de 3 minutes sur un disque de 5 400 tr/min).
   Info 'Attente que PostgreSQL soit pret...'
   $dbStatus = 'absent'
-  for ($i = 0; $i -lt 30; $i++) {
+  $told = $false
+  # Initialisation interrompue (coupure, Ctrl+C) : le serveur tourne mais la base n'existe pas.
+  $missing = "Le serveur PostgreSQL tourne, mais la base '$DbName' n'existe pas : sa premiere initialisation a ete interrompue. S'il s'agit d'une premiere installation (aucune donnee a garder) : docker compose down -v  (ATTENTION : efface la base), puis relance le script."
+  for ($waited = 0; $waited -lt 360; $waited += 2) {
     $dbStatus = (& docker inspect -f '{{.State.Health.Status}}' $DbContainer 2>$null | Out-String).Trim()
     if ($dbStatus -eq 'healthy') { break }
+    $checks = (& docker inspect -f '{{range .State.Health.Log}}{{.Output}}{{end}}' $DbContainer 2>$null | Out-String)
+    if ($checks -match 'does not exist') { Fail $missing }
+    if (-not $told -and $waited -ge 30) {
+      Info '  Premiere initialisation en cours : cela peut prendre quelques minutes sur un disque lent...'
+      $told = $true
+    }
     Start-Sleep -Seconds 2
   }
   if ($dbStatus -ne 'healthy') {
-    Fail "PostgreSQL n'est pas pret (etat : $dbStatus). Voir : docker compose logs postgres"
+    Fail "PostgreSQL n'est pas pret apres 6 minutes (etat : $dbStatus). Voir : docker compose logs postgres"
+  }
+  # L'etat Docker peut rester 'healthy' quelques secondes apres la disparition de la base :
+  # on verifie directement qu'elle repond. (Pas de 2>&1 : en PowerShell 5.1, il transformerait
+  # les erreurs de psql en exceptions ; cmd /c fusionne les deux sorties en texte simple.)
+  $probe = (& cmd /c "docker exec $DbContainer psql -U $DbUser -d $DbName -tAc ""SELECT 1"" 2>&1" | Out-String).Trim()
+  if ($LASTEXITCODE -ne 0) {
+    if ($probe -match 'does not exist') { Fail $missing }
+    Fail "La base de donnees ne repond pas : $probe"
   }
   Ok 'Base de donnees prete.'
 }

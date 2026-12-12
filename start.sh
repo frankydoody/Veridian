@@ -487,14 +487,32 @@ start_database() {
   info "Démarrage de la base de données..."
   (cd "$ROOT" && "${COMPOSE_CMD[@]}" up -d) || fail "docker compose up a échoué. Voir : docker compose logs postgres"
 
+  # Jusqu'à 6 minutes : la toute première initialisation est lente sur un disque dur
+  # (mesuré : plus de 3 minutes sur un disque de 5 400 tr/min).
   info "Attente de la base de données..."
-  local status="absent"
-  for _ in $(seq 1 45); do
+  local status="absent" checks="" waited=0 told=0
+  # Initialisation interrompue (coupure, Ctrl+C) : le serveur tourne mais la base n'existe pas.
+  local missing="Le serveur PostgreSQL tourne, mais la base « $DB_NAME » n'existe pas : sa première initialisation a été interrompue. S'il s'agit d'une première installation (aucune donnée à garder) : docker compose down -v  (ATTENTION : efface la base), puis relance le script."
+  while [ "$waited" -lt 360 ]; do
     status="$(dk inspect -f '{{.State.Health.Status}}' "$DB_CONTAINER" 2>/dev/null || echo absent)"
     [ "$status" = "healthy" ] && break
+    checks="$(dk inspect -f '{{range .State.Health.Log}}{{.Output}}{{end}}' "$DB_CONTAINER" 2>/dev/null || true)"
+    printf '%s' "$checks" | grep -q "does not exist" && fail "$missing"
+    if [ "$told" -eq 0 ] && [ "$waited" -ge 30 ]; then
+      info "  Première initialisation en cours : cela peut prendre quelques minutes sur un disque lent..."
+      told=1
+    fi
     sleep 2
+    waited=$((waited + 2))
   done
-  [ "$status" = "healthy" ] || fail "La base de données n'est pas prête (état : $status). Voir : docker compose logs postgres"
+  [ "$status" = "healthy" ] || fail "La base de données n'est pas prête après 6 minutes (état : $status). Voir : docker compose logs postgres"
+  # L'état Docker peut rester « healthy » quelques secondes après la disparition de la base :
+  # on vérifie directement qu'elle répond.
+  local probe
+  if ! probe="$(dk exec "$DB_CONTAINER" psql -U "$DB_USER" -d "$DB_NAME" -tAc 'SELECT 1' 2>&1)"; then
+    printf '%s' "$probe" | grep -q "does not exist" && fail "$missing"
+    fail "La base de données ne répond pas : $probe"
+  fi
   ok "Base de données prête."
 }
 
