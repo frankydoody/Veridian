@@ -1,0 +1,115 @@
+\documentclass[tikz, border=10pt]{standalone}
+\input{uml-styles}
+\begin{document}
+\begin{tikzpicture}
+% Colonnes : 0 / 6.4 / 12.8 / 19.2 ; couloirs verticaux libres en x = 3.2 et x = 9.6
+
+% ── Rangée 1 : comptes, projets, conversations ─────────────────────────────
+\node[umlclass] (user) at (0,0) {\textbf{User}\nodepart{second}
+  + id : UUID\\ + name : string\\ + email : string (unique, casse ignorée)\\
+  + passwordHash : string\\ + role : admin | member\\ + isActive : bool};
+\node[umlclass] (member) at (6.4,0) {\textbf{ProjectMember}\nodepart{second}
+  + userId : UUID\\ + projectId : UUID\\ + role : owner | member\\ + isActive : bool};
+\node[umlclass] (project) at (12.8,0) {\textbf{Project}\nodepart{second}
+  + id : UUID\\ + name : string\\ + description : text\\ + ownerId : UUID\\
+  + status : active | archived | inactive\\ + sourceMeetingId : UUID (opt.)\\ + isActive : bool};
+\node[umlclass] (conv) at (19.2,0) {\textbf{ChatConversation}\nodepart{second}
+  + id : UUID\\ + projectId : UUID\\ + userId : UUID\\ + title : string\\ + isActive : bool};
+
+% ── Rangée 2 : la réunion au centre ────────────────────────────────────────
+\node[umlclass] (part) at (6.4,-6.6) {\textbf{Participant}\nodepart{second}
+  + id : UUID\\ + meetingId : UUID\\ + userId : UUID (opt.)\\ + displayName : string\\
+  + role : host | attendee};
+\node[umlclass] (meeting) at (12.8,-6.6) {\textbf{Meeting}\nodepart{second}
+  + id : UUID\\ + projectId : UUID\\ + title : string\\ + description : text\\
+  + scheduledAt : timestamp\\
+  + status : planned | active | processing\\ \hspace{1.2em}| done | cancelled\\
+  + audioPath : string\\
+  + transcriptionStatus : none\\ \hspace{1.2em}| processing | done | error\\
+  + analysisStatus : none | processing\\ \hspace{1.2em}| done | error\\
+  + analyzedAt : timestamp\\ + isActive : bool};
+\node[umlclass] (msg) at (19.2,-6.6) {\textbf{ChatMessage}\nodepart{second}
+  + id : UUID\\ + conversationId : UUID\\ + role : user | assistant\\ + content : text\\ + sources : jsonb};
+
+% ── Rangée 3 : ce que produit l'analyse ────────────────────────────────────
+\node[umlclass] (task) at (0,-14.6) {\textbf{Task}\nodepart{second}
+  + id : UUID\\ + title : text\\ + assignee : text\\ + assigneeId : UUID (opt.)\\
+  + priority : haute | moyenne | basse\\ + status : todo | in\_progress | done\\
+  + dueDate : timestamp\\ + dueEstimated : bool\\ + source : ai | manual\\ + isActive : bool};
+\node[umlclass] (trans) at (6.4,-14.6) {\textbf{Transcription}\nodepart{second}
+  + id : UUID\\ + meetingId : UUID (unique)\\ + rawText : text\\ + language : string\\ + isEdited : bool};
+\node[umlclass] (decision) at (12.8,-14.6) {\textbf{Decision}\nodepart{second}
+  + id : UUID\\ + meetingId : UUID\\ + projectId : UUID\\ + content : text\\ + context : text\\
+  + responsible : string\\ + alternatives : text[]\\ + confidence : int (0-100)\\
+  + status : draft | confirmed\\ \hspace{1.2em}| contradicted | inactive\\ + isActive : bool};
+\node[umlclass] (chunk) at (19.2,-14.6) {\textbf{MemoryChunk}\nodepart{second}
+  + id : UUID\\ + meetingId : UUID\\ + projectId : UUID\\ + chunkText : text\\
+  + chunkType : transcription | decision\\ \hspace{1.2em}| summary\\ + embedding : vector(768)\\
+  + metadata : jsonb\\ + isActive : bool};
+
+% ── Rangée 4 ───────────────────────────────────────────────────────────────
+\node[umlclass] (notif) at (0,-22.2) {\textbf{Notification}\nodepart{second}
+  + id : UUID\\ + meetingId : UUID\\ + userId : UUID (opt.)\\ + email : string\\
+  + subject : text\\ + kind : actor | summary\\ + status : sent | logged | failed};
+\node[umlclass] (risk) at (6.4,-22.2) {\textbf{Risk}\nodepart{second}
+  + id : UUID\\ + meetingId : UUID\\ + projectId : UUID\\
+  + kind : risque | incoherence\\ \hspace{1.2em}| echeance | dependance\\
+  + description : text\\ + severity : low | medium | high\\ + mitigation : text};
+\node[umlclass] (alert) at (12.8,-22.2) {\textbf{Alert}\nodepart{second}
+  + id : UUID\\ + newDecisionId : UUID\\ + conflictDecisionId : UUID\\ + projectId : UUID\\
+  + explanation : text\\ + severity : low | medium | high\\ + resolvedAt : timestamp (opt.)};
+
+% ── Associations ───────────────────────────────────────────────────────────
+% Rangée 1 (horizontales)
+\draw ($(user.north east)+(0,-1.0)$) -- node[mult, above, pos=0.12]{1} node[mult, above, pos=0.85]{0..*} ($(member.north west)+(0,-1.0)$);
+\draw ($(member.north east)+(0,-1.0)$) -- node[mult, above, pos=0.15]{0..*} node[mult, above, pos=0.88]{1} ($(project.north west)+(0,-1.0)$);
+\draw ($(project.north east)+(0,-1.0)$) -- node[mult, above, pos=0.12]{1} node[mult, above, pos=0.85]{0..*} ($(conv.north west)+(0,-1.0)$);
+% Au-dessus de la rangée 1 : propriétaire du projet, auteur d'une conversation
+\draw ($(user.north)+(0.8,0)$) -- ++(0,0.7) -| ($(project.north)+(-0.8,0)$);
+\node[mult] at ($(user.north)+(1.0,0.25)$) {1};
+\node[mult] at ($(project.north)+(-1.15,0.25)$) {0..*};
+\node[lbl] at (6.4,0.7) {propriétaire (ownerId)};
+\draw ($(user.north)+(-0.8,0)$) -- ++(0,1.5) -| (conv.north);
+\node[mult] at ($(user.north)+(-1.0,0.25)$) {1};
+\node[mult] at ($(conv.north)+(0.35,0.25)$) {0..*};
+\node[lbl] at (9.6,1.5) {auteur (userId)};
+% Verticales projet -> réunion, conversation -> messages
+\draw (project.south) -- node[mult, right, pos=0.08]{1} node[mult, right, pos=0.92]{0..*} (meeting.north);
+\draw (conv.south) -- node[mult, right, pos=0.08]{1} node[mult, right, pos=0.92]{0..*} (msg.north);
+% Participant
+\draw ($(part.north east)+(0,-1.0)$) -- node[mult, above, pos=0.15]{0..*} node[mult, above, pos=0.88]{1} ($(meeting.north west)+(0,-1.0)$);
+\draw (part.north) -- ++(0,0.9) -| ($(user.south)+(0.9,0)$);
+\node[mult] at ($(part.north)+(0.35,0.25)$) {0..*};
+\node[mult] at ($(user.south)+(1.25,-0.25)$) {0..1};
+
+% Sous la réunion : départs ordonnés de gauche à droite, virages de plus en plus bas
+% (aucun croisement) : tâche, notification (couloir 3.2), transcription, risque (couloir 9.6)
+\coordinate (m) at (meeting.south);
+\draw ($(m)+(-1.5,0)$) |- (0.9,-12.7) -- ($(task.north)+(0.9,0)$);
+\draw ($(m)+(-1.2,0)$) |- (3.2,-13.0) |- ($(notif.north east)+(0,-1.2)$);
+\draw ($(m)+(-0.9,0)$) |- (6.4,-13.3) -- (trans.north);
+\draw ($(m)+(-0.6,0)$) |- (9.6,-13.6) |- ($(risk.north east)+(0,-1.2)$);
+\draw (m) -- node[mult, right, pos=0.05]{1} node[mult, right, pos=0.92]{0..*} (decision.north);
+\draw ($(m)+(0.9,0)$) |- (19.2,-13.3) -- (chunk.north);
+\node[mult] at ($(task.north)+(1.25,0.25)$) {0..*};
+\node[mult] at ($(notif.north east)+(0.35,-0.95)$) {0..*};
+\node[mult] at ($(trans.north)+(0.35,0.25)$) {0..1};
+\node[mult] at ($(risk.north east)+(0.35,-0.95)$) {0..*};
+\node[mult] at ($(chunk.north)+(0.35,0.25)$) {0..*};
+\node[mult, anchor=east] at ($(m)+(-1.6,-0.3)$) {1 (pour chaque lien)};
+
+% À gauche : tâche et notification vers l'utilisateur
+\draw (task.west) -- ++(-0.5,0) |- ($(user.west)+(0,-0.45)$);
+\draw (notif.west) -- ++(-1.0,0) |- ($(user.west)+(0,0.35)$);
+\node[mult] at ($(user.west)+(-0.3,-0.25)$) {0..1};
+\node[mult] at ($(user.west)+(-0.3,0.55)$) {0..1};
+\node[lbl, rotate=90] at (-3.15,-8.6) {acteur (assigneeId)};
+\node[lbl, rotate=90] at (-3.65,-15.2) {destinataire (userId)};
+
+% Décision -> alerte (deux références : nouvelle / contredite)
+\draw ($(decision.south)+(-0.5,0)$) -- node[mult, left, pos=0.12]{1} node[mult, left, pos=0.88]{0..*} ($(alert.north)+(-0.5,0)$);
+\draw ($(decision.south)+(0.5,0)$) -- node[mult, right, pos=0.12]{1} node[mult, right, pos=0.88]{0..*} ($(alert.north)+(0.5,0)$);
+\node[lbl, align=left] at (14.8,-20.6) {nouvelle /\\contredite};
+
+\end{tikzpicture}
+\end{document}

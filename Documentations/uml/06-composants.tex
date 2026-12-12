@@ -1,0 +1,63 @@
+\documentclass[tikz, border=10pt]{standalone}
+\input{uml-styles}
+\begin{document}
+\begin{tikzpicture}
+\tikzset{comp/.style={component, minimum width=3.6cm, minimum height=0.95cm},
+         svc/.style={component, minimum width=2.6cm, text width=2.4cm, minimum height=0.8cm, fill=orange!3},
+         cicon/.pic={\draw[fill=white] (0,0) rectangle (0.32,0.4); \draw[fill=white] (-0.07,0.08) rectangle (0.07,0.15); \draw[fill=white] (-0.07,0.25) rectangle (0.07,0.32);}}
+
+% Frontend
+\node[draw, rounded corners, fill=purple!4, minimum width=4.6cm, minimum height=5.2cm, anchor=north] (fe) at (-6.6,0.4) {};
+\node[font=\footnotesize\bfseries, anchor=north] at ($(fe.north)+(0,-0.1)$) {Frontend React 19 (Vite)};
+\node[comp, fill=purple!6] (pages) at (-6.6,-1.0) {Pages\\(réunions, projets, tâches,\\calendrier, décisions, mémoire)};
+\node[comp, fill=purple!6] (ctx) at (-6.6,-2.6) {AuthContext\\(jeton JWT)};
+\node[comp, fill=purple!6] (api) at (-6.6,-3.9) {services/api.js\\(fetch + jeton)};
+\draw[->] (pages) -- (ctx);
+\draw[->] (ctx) -- (api);
+
+% Backend
+\node[draw, rounded corners, fill=orange!2, minimum width=12.6cm, minimum height=11.2cm, anchor=north] (be) at (3.2,0.4) {};
+\node[font=\footnotesize\bfseries, anchor=north] at ($(be.north)+(0,-0.1)$) {Backend Express 5 (Node.js)};
+\node[comp, minimum width=11.4cm] (mw) at (3.2,-0.8) {Middlewares : authentification JWT, limite de débit (connexion), téléversement (multer), erreurs};
+\node[comp, minimum width=11.4cm] (ctrl) at (3.2,-2.2) {Routes et contrôleurs (11 groupes de routes /api/…)};
+
+\node[svc] (sproc) at (-1.4,-3.9) {meeting-processing};
+\node[svc] (spipe) at (3.2,-3.9) {meeting-pipeline};
+\node[svc] (sverif) at (7.8,-3.9) {verification};
+\node[svc] (swh) at (-1.4,-5.3) {whisper};
+\node[svc] (sia) at (1.7,-5.3) {ia (Gemini)};
+\node[svc] (scon) at (4.8,-5.3) {contradiction};
+\node[svc] (snot) at (7.8,-5.3) {notification};
+\node[svc] (smem) at (-1.4,-6.7) {memory (RAG)};
+\node[svc] (schat) at (1.7,-6.7) {chat};
+\node[svc] (spdf) at (4.8,-6.7) {pdf (PDFKit)};
+\node[font=\scriptsize\itshape, anchor=west] at (-3.0,-4.6) {Services};
+\node[comp, minimum width=11.4cm] (models) at (3.2,-8.4) {Modèles : requêtes SQL paramétrées, transactions (withTransaction)};
+\node[comp, minimum width=11.4cm, fill=yellow!8] (cfg) at (3.2,-9.8) {Configuration : db.js (pool pg), gemini.js (modèles, repli, embeddings), .env};
+
+\draw[->] (mw) -- (ctrl);
+\draw[->] (ctrl) -- (sproc);
+\draw[->] (ctrl) -- (spipe);
+\draw[->] (ctrl) -- (sverif);
+\draw[->] (sproc) -- (swh);
+\draw[->] (sproc) -- (spipe);
+\draw[->] (spipe) -- (sia);
+\draw[->] (spipe) -- (scon);
+\draw[->] (spipe) -- (snot);
+\draw[->] (sproc.west) -- ++(-0.4,0) |- (smem.west);
+\draw[->] (schat) -- (sia);
+
+% Externes
+\node[device] (pg) at (-1.4,-13.2) {PostgreSQL 16\\+ pgvector\\(conteneur Docker)};
+\node[device, fill=yellow!10] (wcli) at (3.2,-13.2) {Whisper\\(processus Python local)};
+\node[ext] (gem) at (7.2,-13.2) {API Gemini\\(Google, HTTPS)};
+\node[device, fill=blue!5] (mail) at (11.2,-13.2) {Serveur SMTP\\(Mailpit local\\ou réel)};
+
+\draw[->] (api.east) -- node[lbl, above]{HTTP/JSON} node[lbl, below]{Bearer JWT} (api.east -| be.west);
+\draw[->] (be.south -| pg.north) -- node[lbl, right]{SQL, vecteurs} (pg.north);
+\draw[->] (be.south -| wcli.north) -- node[lbl, right]{spawn()} (wcli.north);
+\draw[->] (be.south -| gem.north) -- node[lbl, right]{HTTPS} (gem.north);
+\draw[->] (snot.east) -| node[lbl, pos=0.7, right]{SMTP (nodemailer)} (mail.north);
+
+\end{tikzpicture}
+\end{document}

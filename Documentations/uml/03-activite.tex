@@ -1,0 +1,65 @@
+\documentclass[tikz, border=10pt]{standalone}
+\input{uml-styles}
+\begin{document}
+\begin{tikzpicture}[node distance=0.55cm]
+
+% Couloirs
+\node[draw, minimum width=5.6cm, minimum height=23.4cm, anchor=north, fill=vprimary!3] (lane1) at (-4.4,0.6) {};
+\node[draw, minimum width=11.4cm, minimum height=23.4cm, anchor=north, fill=blue!2] (lane2) at (4.1,0.6) {};
+\node[font=\footnotesize\bfseries, anchor=north] at ($(lane1.north)+(0,-0.12)$) {Navigateur (utilisateur)};
+\node[font=\footnotesize\bfseries, anchor=north] at ($(lane2.north)+(0,-0.12)$) {Serveur Veridian (arrière-plan)};
+
+% Navigateur
+\node[start] (s) at (-4.4,-0.4) {};
+\node[act, minimum width=4.6cm] (a1) at (-4.4,-1.3) {Enregistrer, téléverser\\ou coller la réunion};
+\node[act, minimum width=4.6cm] (a2) at (-4.4,-2.6) {Envoyer\\(POST /api/transcriptions/…)};
+\node[act, minimum width=4.6cm] (a3) at (-4.4,-4.3) {Réponse 202 immédiate :\\l'utilisateur peut quitter la page};
+\node[act, minimum width=4.6cm] (poll) at (-4.4,-12.0) {Suivre l'état\\(« Transcription en cours »,\\« Analyse en cours »)};
+\node[act, minimum width=4.6cm] (view) at (-4.4,-20.6) {Consulter le résultat :\\décisions, tâches, contradictions,\\risques, courriels};
+\node[stop] (e) at (-4.4,-22.2) {};
+
+% Serveur
+\node[dec] (d0) at (4.1,-2.6) {Audio\\ou texte ?};
+\node[act] (w) at (4.1,-4.3) {Transcrire avec Whisper (local, CPU)\\transcription\_status = processing};
+\node[dec] (d1) at (4.1,-6.2) {Parole\\détectée ?};
+\node[act] (t) at (4.1,-8.1) {Enregistrer la transcription\\et adopter l'audio};
+\node[act] (idx) at (4.1,-9.6) {Indexer la transcription (embeddings Gemini)\\— un échec ne bloque pas la suite};
+\node[act] (an) at (4.1,-11.2) {Analyser avec Gemini : projets, décisions,\\tâches, acteurs, dates (analysis\_status = processing)};
+\node[act] (per) at (4.1,-12.9) {Enregistrer en une transaction : retirer l'analyse\\précédente, créer projets, décisions, tâches};
+\node[act] (mem) at (4.1,-14.5) {Indexer les décisions (mémoire IA)};
+\node[act] (con) at (4.1,-15.9) {Comparer aux décisions passées du projet\\→ alertes de contradiction};
+\node[dec] (d2) at (4.1,-17.5) {Projet existant\\avec historique ?};
+\node[act] (risk) at (4.1,-19.2) {Évaluer les risques\\(échéances, dépendances, incohérences)};
+\node[act] (mail) at (4.1,-20.7) {Envoyer les courriels : une liste par acteur,\\un résumé à l'organisateur (SMTP / Mailpit)};
+\node[act, minimum width=3.2cm] (done) at (4.1,-22.0) {analysis\_status = done};
+
+\node[act, minimum width=2.6cm, fill=red!6] (err1) at (0.2,-6.2) {Erreur claire :\\« aucune parole »};
+\node[draw, dashed, fill=red!4, align=left, font=\scriptsize] (err2) at (8.25,-14.5) {Note : toute étape\\en échec donne le\\statut error + message ;\\l'analyse peut être\\relancée.};
+
+% Flux
+\draw[->] (s) -- (a1);
+\draw[->] (a1) -- (a2);
+\draw[->] (a2.east) -- node[lbl, above]{requête} (d0.west);
+\draw[->] (a2) -- (a3);
+\draw[->] (d0) -- node[lbl, right]{audio} (w);
+\draw[->] (d0.east) -- ++(1.6,0) |- node[lbl, pos=0.25, right]{texte collé} (t.east);
+\draw[->] (w) -- (d1);
+\draw[->] (d1) -- node[lbl, above]{non} (err1);
+\draw[->] (d1) -- node[lbl, right]{oui} (t);
+\draw[->] (t) -- (idx);
+\draw[->] (idx) -- (an);
+\draw[->] (an) -- (per);
+\draw[->] (per) -- (mem);
+\draw[->] (mem) -- (con);
+\draw[->] (con) -- (d2);
+\draw[->] (d2) -- node[lbl, right]{oui} (risk);
+\draw[->] (d2.east) -- ++(1.2,0) |- node[lbl, pos=0.2, right]{non} (mail.east);
+\draw[->] (risk) -- (mail);
+\draw[->] (mail) -- (done);
+\draw[->] (a3) -- (poll);
+\draw[->] (poll) -- (view);
+\draw[->, dashed] (done.west) -- node[lbl, above]{état lu par la page} ($(view.east)+(0,-0.3)$);
+\draw[->] (view) -- (e);
+
+\end{tikzpicture}
+\end{document}
