@@ -509,14 +509,10 @@ Chaque bloc = une branche Git `bloc-XX`, une PR vers `main`, jamais supprimée.
 | Branches | Statut |
 |---|---|
 | `main` | Active — base de production |
-| `bloc-01` à `bloc-22`, `fix/*`, `chore/hygiene-depot` (PR #12 à #42, sauf #13) | Fusionnées en merge commit, branches conservées |
-| `bloc-18-mailpit` (PR #43) | Boîte courriel de test Mailpit — à fusionner en premier |
-| `bloc-18-install-disque-lent` (PR #45) | Installation sur disque lent (part de `bloc-18-mailpit`) — après #43 |
-| `bloc-18-memoire-reanalyse` (PR #44) | Mémoire IA après une nouvelle analyse — après #45 |
-| `bloc-19-remise-finale` (PR #46) | Documents de remise TN3/TN4, UML, captures — en dernier |
-| `branch/bloc-06-decisions` (PR #13) | Ancienne PR à fermer sans fusion : le bloc 06 est déjà dans `main` par un autre chemin |
+| `bloc-01` à `bloc-22`, `fix/*`, `chore/hygiene-depot` (PR #12 à #47, sauf #13) | Fusionnées en merge commit, branches conservées |
+| `branch/bloc-06-decisions` (PR #13) | Fermée sans fusion : le bloc 06 est arrivé dans `main` avec le bloc 07 (commit `83bac52`) ; branche conservée |
 
-Une branche « empilée » part d'une branche pas encore fusionnée : fusionner les PR dans l'ordre du tableau. Après chaque fusion, la PR suivante ne montre plus que ses propres commits.
+Aucune PR n'est ouverte : la version remise est l'étiquette `v1.0.0` de `main`. Une branche « empilée » partait d'une branche pas encore fusionnée ; elles ont été fusionnées dans l'ordre #43, #45, #44, #46.
 
 ---
 
